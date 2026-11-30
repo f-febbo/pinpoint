@@ -49,7 +49,7 @@ function Note({ title, body, time = "now", icon, accent, children }: { title: st
   return (
     <div
       className={`demo w-[340px] max-w-[calc(100vw-2.5rem)] rounded-[22px] border bg-[rgba(34,38,52,0.78)] p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_24px_60px_-12px_rgba(0,0,0,0.85)] backdrop-blur-2xl backdrop-saturate-150 ${
-        accent ? "border-orange/40" : "border-white/[0.14]"
+        accent ? "border-blue-soft/45" : "border-white/[0.14]"
       }`}
     >
       <div className="flex items-start gap-3">
@@ -213,12 +213,12 @@ function ScheduleDemo() {
               {/* now line */}
               <div className="pointer-events-none absolute inset-y-0 left-[148px] right-0">
                 <motion.div
-                  className="absolute -top-1 bottom-0 z-10 w-0.5 bg-orange"
+                  className="absolute -top-1 bottom-0 z-10 w-0.5 bg-blue-soft"
                   initial={false}
                   animate={{ left: `${pct(now)}%` }}
                   transition={{ duration: 0.9, ease: easeInOut }}
                 >
-                  <span className="absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-orange px-2 py-0.5 text-[12px] tabular-nums text-bg">
+                  <span className="absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-blue-soft px-2 py-0.5 text-[12px] tabular-nums text-bg">
                     {step >= 1 ? "2:18 PM" : "1:52 PM"}
                   </span>
                 </motion.div>
@@ -316,7 +316,7 @@ function AskDemo() {
               <motion.p key="s" className="flex items-center gap-2.5 text-[14px] text-white/60" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.15 } }}>
                 <span className="flex h-4 items-center gap-[3px]">
                   {[0, 1, 2, 3].map((i) => (
-                    <motion.span key={i} className="w-[3px] rounded-full bg-orange" animate={{ height: [4, 14, 4] }} transition={{ duration: 0.7, repeat: Infinity, delay: i * 0.1 }} />
+                    <motion.span key={i} className="w-[3px] rounded-full bg-blue-soft" animate={{ height: [4, 14, 4] }} transition={{ duration: 0.7, repeat: Infinity, delay: i * 0.1 }} />
                   ))}
                 </span>
                 Searching 3 conversations and 2 docs
@@ -325,7 +325,7 @@ function AskDemo() {
             {step >= 4 && (
               <motion.p key="a" className="text-[18px] leading-relaxed" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
                 {all.slice(0, shown).join(" ")}
-                {shown < all.length && <span className="caret ml-1 inline-block size-2 rounded-full bg-orange align-middle" />}
+                {shown < all.length && <span className="caret ml-1 inline-block size-2 rounded-full bg-white align-middle" />}
               </motion.p>
             )}
           </AnimatePresence>
@@ -362,11 +362,11 @@ function AskDemo() {
               </div>
               <div className="mt-3 flex h-8 items-center justify-between">
                 {WAVE.map((h, i) => (
-                  <span key={i} className={`w-[3px] rounded-full ${i > 17 && i < 31 ? "bg-orange" : "bg-white/25"}`} style={{ height: h }} />
+                  <span key={i} className={`w-[3px] rounded-full ${i > 17 && i < 31 ? "bg-blue-soft" : "bg-white/25"}`} style={{ height: h }} />
                 ))}
               </div>
               <p className="mt-3 text-[14px] leading-snug text-white/85">
-                <span className="text-white/50">Priya:</span> “Let’s keep headcount flat and put the <mark className="rounded bg-orange/25 px-0.5 text-white">$40k from events into tooling</mark>.”
+                <span className="text-white/50">Priya:</span> “Let’s keep headcount flat and put the <mark className="rounded bg-blue/35 px-0.5 text-white">$40k from events into tooling</mark>.”
               </p>
             </motion.div>
           )}
