@@ -3,7 +3,6 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useState, type FormEvent } from "react";
 import form from "@/lib/form.json";
-import { Texture } from "./texture";
 import { Explainer } from "./explainer";
 import { Heading } from "./features";
 import { Mark } from "./mark";
@@ -47,7 +46,7 @@ function splitNumbered(q: Q) {
 }
 
 const inputCls =
-  "w-full rounded-2xl border border-border bg-surface px-5 py-4 text-[1.02rem] text-text outline-none transition-colors placeholder:text-dim hover:border-dim focus-visible:border-blue focus-visible:shadow-[0_0_0_4px_rgba(46,107,255,0.18)] focus-visible:outline-none";
+  "w-full rounded-2xl border border-white/10 bg-white/[0.04] px-5 py-4 text-[1.02rem] text-text outline-none transition-colors placeholder:text-dim hover:border-white/25 focus-visible:border-blue focus-visible:shadow-[0_0_0_4px_rgba(46,107,255,0.18)] focus-visible:outline-none";
 
 function Field({ q, value, set }: { q: Q; value: string | string[] | undefined; set: (v: string | string[]) => void }) {
   const id = q.entry.replace(".", "-");
@@ -73,13 +72,13 @@ function Field({ q, value, set }: { q: Q; value: string | string[] | undefined; 
                 key={o.value}
                 className={`cursor-pointer border transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-orange ${
                   cards ? "rounded-2xl p-5" : "rounded-full px-5 py-3"
-                } ${on ? "border-blue bg-blue/12" : "border-border bg-surface hover:border-dim"}`}
+                } ${on ? "border-blue/70 bg-blue/12" : "border-white/10 bg-white/[0.04] hover:border-white/25"}`}
               >
                 <input type={q.type} name={id} value={o.value} checked={on} onChange={toggle} className="sr-only" />
                 {cards ? (
                   <span className="flex items-start gap-4">
                     <span
-                      className={`mt-1 grid size-5 shrink-0 place-items-center rounded-full border-2 transition-colors ${on ? "border-blue" : "border-dim"}`}
+                      className={`mt-1 grid size-5 shrink-0 place-items-center rounded-full border-2 transition-colors ${on ? "border-blue" : "border-white/30"}`}
                     >
                       {on && <span className="size-2 rounded-full bg-blue" />}
                     </span>
@@ -112,7 +111,7 @@ function Field({ q, value, set }: { q: Q; value: string | string[] | undefined; 
             <label
               key={n}
               className={`grid h-14 flex-1 cursor-pointer place-items-center rounded-2xl border tabular-nums transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-orange ${
-                value === n ? "border-blue bg-blue/12" : "border-border bg-surface hover:border-dim"
+                value === n ? "border-blue/70 bg-blue/12" : "border-white/10 bg-white/[0.04] hover:border-white/25"
               }`}
             >
               <input type="radio" name={id} value={n} checked={value === n} onChange={() => set(n)} className="sr-only" />
@@ -252,9 +251,8 @@ export function Feedback() {
   };
 
   return (
-    <section id="feedback" aria-labelledby="feedback-title" className="relative overflow-hidden bg-navy pb-28 pt-28">
-      <Texture kind="halftone" at="62% 55%" />
-      <div className="relative mx-auto max-w-[1240px] px-5 sm:px-8">
+    <section id="feedback" aria-labelledby="feedback-title" className="relative overflow-hidden pb-28 pt-28" style={{ background: "linear-gradient(180deg, #0a1026 0%, #0f1a3e 30%, #0f1a3e 72%, #070a18 100%)" }}>
+      <div className="relative z-[2] mx-auto max-w-[1240px] px-5 sm:px-8">
         <Heading
           id="feedback-title"
           align="center"
@@ -315,7 +313,7 @@ export function Feedback() {
 
 export function Footer() {
   return (
-    <footer className="relative z-10 border-t border-border bg-bg">
+    <footer className="relative z-10 border-t border-white/[0.08] bg-bg">
       <div className="mx-auto flex max-w-[1200px] flex-col gap-6 px-5 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-8">
         <a href="#top" className="flex items-center gap-2.5 text-lg" aria-label="pinpoint, back to top">
           <Mark className="size-6" />
