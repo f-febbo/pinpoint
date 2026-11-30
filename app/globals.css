@@ -204,34 +204,35 @@ body {
 }
 
 /* hero conversion loop: raw notification in on the left, Pinpoint version out on the right */
-.cv { animation-duration: 4.4s; animation-fill-mode: both; animation-iteration-count: 1; }
+.cv { animation-duration: 5.6s; animation-fill-mode: both; animation-iteration-count: 1; }
 .cv-in { animation-name: cv-in; }
 .cv-out { animation-name: cv-out; }
 .cv-dot-in { animation-name: cv-dot-in; }
 .cv-dot-out { animation-name: cv-dot-out; }
+/* the app's notification arrives and stays; Pinpoint's version joins it; then both leave together */
 @keyframes cv-in {
   0% { opacity: 0; transform: translate(calc(-50% - 384px), -50%) scale(0.96); animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
-  9% { opacity: 1; transform: translate(calc(-50% - 370px), -50%) scale(1); }
-  38% { opacity: 1; transform: translate(calc(-50% - 370px), -50%) scale(1); animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45); }
-  50%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(0.18); }
+  8% { opacity: 1; transform: translate(calc(-50% - 370px), -50%) scale(1); }
+  86% { opacity: 1; transform: translate(calc(-50% - 370px), -50%) scale(1); animation-timing-function: ease-in; }
+  96%, 100% { opacity: 0; transform: translate(calc(-50% - 370px), calc(-50% + 8px)) scale(0.98); }
 }
 @keyframes cv-out {
-  0%, 50% { opacity: 0; transform: translate(-50%, -50%) scale(0.18); animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
-  63% { opacity: 1; transform: translate(calc(-50% + 370px), -50%) scale(1); }
-  92% { opacity: 1; transform: translate(calc(-50% + 370px), -50%) scale(1); animation-timing-function: ease-in; }
-  100% { opacity: 0; transform: translate(calc(-50% + 384px), -50%) scale(0.98); }
+  0%, 40% { opacity: 0; transform: translate(-50%, -50%) scale(0.18); animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
+  52% { opacity: 1; transform: translate(calc(-50% + 370px), -50%) scale(1); }
+  86% { opacity: 1; transform: translate(calc(-50% + 370px), -50%) scale(1); animation-timing-function: ease-in; }
+  96%, 100% { opacity: 0; transform: translate(calc(-50% + 370px), calc(-50% + 8px)) scale(0.98); }
 }
 @keyframes cv-dot-in {
-  0%, 37% { left: var(--from); opacity: 0; }
-  40% { opacity: 1; }
-  48% { left: var(--to); opacity: 1; }
-  50%, 100% { left: var(--to); opacity: 0; }
+  0%, 26% { left: var(--from); opacity: 0; }
+  29% { opacity: 1; }
+  38% { left: var(--to); opacity: 1; }
+  40%, 100% { left: var(--to); opacity: 0; }
 }
 @keyframes cv-dot-out {
-  0%, 50% { left: var(--from); opacity: 0; }
-  52% { opacity: 1; }
-  60% { left: var(--to); opacity: 1; }
-  63%, 100% { left: var(--to); opacity: 0; }
+  0%, 40% { left: var(--from); opacity: 0; }
+  42% { opacity: 1; }
+  50% { left: var(--to); opacity: 1; }
+  52%, 100% { left: var(--to); opacity: 0; }
 }
 /* reduced motion: hold one pair in place */
 .cv-still.cv-in { transform: translate(calc(-50% - 370px), -50%); }

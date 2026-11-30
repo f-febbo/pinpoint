@@ -74,11 +74,15 @@ const focus = (size: number) => ({
   opacity: Math.min(1, 0.6 + ((size - 0.78) / 0.22) * 0.4),
 });
 
-function Notification({ n, glass }: { n: Note; glass: boolean }) {
+function Notification({ n, glass, solid = false }: { n: Note; glass: boolean; solid?: boolean }) {
   return (
     <div
       className={`flex w-[320px] items-start gap-3 rounded-[22px] border border-white/[0.14] p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_16px_40px_-16px_rgba(0,0,0,0.7)] ${
-        glass ? "bg-white/[0.12] backdrop-blur-2xl backdrop-saturate-150" : "bg-[rgba(40,46,66,0.72)]"
+        solid
+          ? "bg-[rgba(24,27,38,0.96)] backdrop-blur-xl"
+          : glass
+            ? "bg-white/[0.12] backdrop-blur-2xl backdrop-saturate-150"
+            : "bg-[rgba(40,46,66,0.72)]"
       }`}
     >
       {n.icon === "pinpoint" ? (
@@ -175,7 +179,7 @@ function Compatible() {
  * The story in one loop: an app's notification is pulled into the pin, and the
  * Pinpoint version comes out the other side. Cycles through every pair.
  */
-const CYCLE = 4400;
+const CYCLE = 5600;
 function Converter({ burst }: { burst: RefObject<number> }) {
   const [k, setK] = useState(0);
   const still = useReducedMotion();
@@ -185,7 +189,7 @@ function Converter({ burst }: { burst: RefObject<number> }) {
     let absorb: ReturnType<typeof setTimeout>;
     const fire = () => {
       clearTimeout(absorb);
-      absorb = setTimeout(() => (burst.current = performance.now()), CYCLE / 2);
+      absorb = setTimeout(() => (burst.current = performance.now()), CYCLE * 0.4);
     };
     fire();
     const id = setInterval(() => {
@@ -210,12 +214,12 @@ function Converter({ burst }: { burst: RefObject<number> }) {
         <span className={`${cls} cv-dot-out absolute top-0 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-orange shadow-[0_0_10px_2px_rgba(255,164,102,0.7)]`} style={{ ["--from" as string]: "120px", ["--to" as string]: "210px" }} />
         <div className={`${cls} cv-in absolute left-0 top-0 z-10`}>
           <div className="rounded-[22px] shadow-[0_24px_60px_-12px_rgba(0,0,0,0.85)]">
-            <Notification n={raw[i]} glass />
+            <Notification n={raw[i]} glass solid />
           </div>
         </div>
         <div className={`${cls} cv-out absolute left-0 top-0 z-10`}>
           <div className="rounded-[22px] shadow-[0_24px_60px_-12px_rgba(0,0,0,0.85),0_0_0_1px_rgba(255,164,102,0.35),0_0_40px_-8px_rgba(255,164,102,0.35)]">
-            <Notification n={smart[i]} glass />
+            <Notification n={smart[i]} glass solid />
           </div>
         </div>
       </div>
