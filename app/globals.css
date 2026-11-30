@@ -255,3 +255,10 @@ body {
 .demo { font-weight: 450; letter-spacing: 0.002em; word-spacing: 0.04em; }
 .demo .font-medium { font-weight: 600; letter-spacing: -0.008em; }
 .demo .font-semibold { font-weight: 650; letter-spacing: -0.008em; }
+
+/* the next-section button bobs gently so it reads as "scroll on" */
+@keyframes next-bob {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 5px; }
+}
+.next-bob { animation: next-bob 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite; }

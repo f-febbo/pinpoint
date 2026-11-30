@@ -5,6 +5,7 @@ import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { AsciiField } from "./ascii-field";
 import { integrations, Logo, type BrandFile } from "./brands";
 import { Mark } from "./mark";
+import { NextButton } from "./next-button";
 
 type Note = { icon: BrandFile | "pinpoint"; from: string; subject?: string; body: string; time: string };
 
@@ -285,6 +286,7 @@ export function Hero() {
           </div>
         </div>
       </div>
+      <NextButton href="#where" label="Next: always know where to be" />
     </section>
   );
 }

@@ -4,6 +4,7 @@ import { AnimatePresence, LayoutGroup, motion, useInView, useReducedMotion } fro
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Logo, type BrandFile } from "./brands";
 import { Mark } from "./mark";
+import { NextButton } from "./next-button";
 
 const ease = [0.23, 1, 0.32, 1] as const;
 const easeInOut = [0.77, 0, 0.175, 1] as const;
@@ -612,6 +613,7 @@ export function Features() {
             <ScheduleDemo />
           </div>
         </div>
+              <NextButton href="#ask" label="Next: ask about anything you heard" />
       </section>
 
       <section id="ask" aria-labelledby="ask-title" className="relative overflow-hidden pb-28 pt-28 lg:pb-32" style={{ background: "linear-gradient(180deg, #0a1026 0%, #0f1a3e 32%, #0f1a3e 68%, #0a1026 100%)" }}>
@@ -627,6 +629,7 @@ export function Features() {
             <AskDemo />
           </div>
         </div>
+              <NextButton href="#privacy" label="Next: private by design" />
       </section>
 
       <section id="privacy" aria-labelledby="privacy-title" className="relative overflow-hidden pb-32 pt-28" style={{ background: "linear-gradient(180deg, #0a1026 0%, #05060d 32%, #05060d 68%, #0a1026 100%)" }}>
@@ -642,6 +645,7 @@ export function Features() {
             <PrivacyDemo />
           </div>
         </div>
+              <NextButton href="#feedback" label="Next: help us build it right" />
       </section>
     </>
   );
