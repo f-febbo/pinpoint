@@ -255,8 +255,8 @@ export function Hero() {
           <h1 id="hero-title" className="display rise px-5 text-center text-[clamp(2.6rem,6.4vw,5.8rem)]">
             your day, pinpointed.
           </h1>
-          <p className="rise mx-auto mt-5 max-w-[34rem] px-5 text-center font-pixel text-[15px] leading-relaxed text-white/85 sm:text-[17px]" style={{ animationDelay: "120ms" }}>
-            A wearable pin that listens to your day and turns every app’s noise into what to do next.
+          <p className="rise mx-auto mt-5 max-w-[34rem] px-5 text-center font-pixel lg:max-w-none lg:whitespace-nowrap text-[15px] leading-relaxed text-white/85 sm:text-[17px]" style={{ animationDelay: "120ms" }}>
+            A wearable pin that turns every app’s noise into what to do next.
           </p>
         </div>
 

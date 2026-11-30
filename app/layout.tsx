@@ -28,7 +28,7 @@ const pixel = Geist_Pixel({
 const SITE = "https://f-febbo.github.io/pinpoint";
 const TITLE = "pinpoint: your day, pinpointed.";
 const DESCRIPTION =
-  "A wearable pin that listens to your day and turns every app’s noise into what to do next.";
+  "A wearable pin that turns every app’s noise into what to do next.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
