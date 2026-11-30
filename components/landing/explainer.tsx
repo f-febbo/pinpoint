@@ -2,7 +2,8 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useRef, useState } from "react";
-import { ease } from "@/components/app/ui";
+
+const ease = [0.23, 1, 0.32, 1] as const;
 
 const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 

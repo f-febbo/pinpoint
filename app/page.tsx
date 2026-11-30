@@ -1,5 +1,5 @@
 import { Feedback, Footer } from "@/components/landing/feedback";
-import { Frames } from "@/components/landing/frames";
+import { Features } from "@/components/landing/features";
 import { Hero } from "@/components/landing/hero";
 import { Nav } from "@/components/landing/nav";
 
@@ -9,7 +9,7 @@ export default function Home() {
       <Nav />
       <main>
         <Hero />
-        <Frames />
+        <Features />
         <Feedback />
       </main>
       <Footer />
