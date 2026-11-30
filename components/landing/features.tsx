@@ -1,265 +1,512 @@
 "use client";
 
-import { motion, useInView, useReducedMotion } from "motion/react";
+import { AnimatePresence, LayoutGroup, motion, useInView, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Logo, type BrandFile } from "./brands";
+import { DotField } from "./dot-field";
 import { Mark } from "./mark";
 
 const ease = [0.23, 1, 0.32, 1] as const;
+const easeInOut = [0.77, 0, 0.175, 1] as const;
+
+/**
+ * Plays a one-time sequence once the element is on screen: `step` counts up
+ * through the given timestamps (ms). Never loops; reduced motion jumps to the end.
+ */
+function useScript<T extends HTMLElement>(times: number[]) {
+  const ref = useRef<T>(null);
+  const inView = useInView(ref, { once: true, amount: 0.45 });
+  const reduce = useReducedMotion();
+  const [step, setStep] = useState(0);
+  useEffect(() => {
+    if (!inView || reduce) return;
+    const ids = times.map((ms, i) => setTimeout(() => setStep(i + 1), ms));
+    return () => ids.forEach(clearTimeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inView, reduce]);
+  return { ref, step: reduce ? times.length : step, started: inView };
+}
 
 /* ---------- shared pieces ---------- */
 
-function AppIcon({ file }: { file: BrandFile }) {
+function AppIcon({ file, size = "size-9" }: { file: BrandFile; size?: string }) {
   return (
-    <span className="grid size-9 shrink-0 place-items-center rounded-[9px] bg-white">
-      <Logo file={file} tone="original" className="size-[22px]" />
+    <span className={`grid ${size} shrink-0 place-items-center rounded-[9px] bg-white`}>
+      <Logo file={file} tone="original" className="size-[62%]" />
     </span>
   );
 }
 
-function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
+function PinIcon({ size = "size-9" }: { size?: string }) {
+  return (
+    <span className={`grid ${size} shrink-0 place-items-center rounded-[9px] bg-bg shadow-[0_0_0_1px_rgba(255,255,255,0.14)]`}>
+      <Mark className="size-[55%] text-white" />
+    </span>
+  );
+}
+
+/** An iOS-style glass notification, for overlaying on the cards. */
+function Note({ title, body, time = "now", icon, accent, children }: { title: string; body: ReactNode; time?: string; icon?: ReactNode; accent?: boolean; children?: ReactNode }) {
   return (
     <div
-      className={`rounded-[28px] border border-white/[0.09] bg-[#15171d] p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_2px_4px_rgba(0,0,0,0.3),0_40px_80px_-30px_rgba(0,0,0,0.8)] sm:p-8 ${className}`}
+      className={`w-[340px] max-w-[calc(100vw-2.5rem)] rounded-[22px] border bg-[rgba(34,38,52,0.78)] p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_24px_60px_-12px_rgba(0,0,0,0.85)] backdrop-blur-2xl backdrop-saturate-150 ${
+        accent ? "border-orange/40" : "border-white/[0.14]"
+      }`}
     >
+      <div className="flex items-start gap-3">
+        {icon ?? <PinIcon />}
+        <div className="min-w-0 flex-1">
+          <div className="flex items-baseline justify-between gap-3">
+            <p className="truncate text-[15px] font-semibold text-white">{title}</p>
+            <span className="shrink-0 text-[12px] text-white/55">{time}</span>
+          </div>
+          <p className="text-[14px] leading-snug text-white/85">{body}</p>
+        </div>
+      </div>
       {children}
     </div>
   );
 }
 
-/** Fades in once as it scrolls into view; children can stagger with `delay`. */
-function Reveal({ children, delay = 0, className = "" }: { children: ReactNode; delay?: number; className?: string }) {
+const card =
+  "relative rounded-[26px] border border-white/[0.09] bg-[#14161c]/95 shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_2px_4px_rgba(0,0,0,0.3),0_50px_100px_-30px_rgba(0,0,0,0.9)] backdrop-blur";
+
+const pop = {
+  initial: { opacity: 0, scale: 0.95, y: -8 },
+  animate: { opacity: 1, scale: 1, y: 0, transition: { duration: 0.35, ease } },
+  exit: { opacity: 0, scale: 0.97, transition: { duration: 0.22, ease } },
+};
+
+export function Heading({ id, title, sub, align }: { id: string; title: string; sub: string; align: "left" | "right" | "center" }) {
   const reduce = useReducedMotion();
+  const a = { left: "text-left", right: "text-left lg:text-right", center: "text-center" }[align];
+  const subA = { left: "", right: "lg:ml-auto", center: "mx-auto" }[align];
   return (
     <motion.div
-      className={className}
-      initial={reduce ? false : { opacity: 0, y: 24 }}
+      className={`relative z-10 ${a}`}
+      initial={reduce ? false : { opacity: 0, y: 20 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.35 }}
-      transition={{ duration: 0.8, ease, delay }}
+      viewport={{ once: true, amount: 0.6 }}
+      transition={{ duration: 0.8, ease }}
     >
-      {children}
+      <h2 id={id} className="display text-[clamp(2.4rem,5.4vw,5rem)] lg:whitespace-nowrap">
+        {title}
+      </h2>
+      <p className={`mt-4 max-w-[38rem] font-pixel text-[15px] leading-relaxed text-white/85 sm:text-[17px] lg:max-w-none lg:whitespace-nowrap ${subA}`}>{sub}</p>
     </motion.div>
   );
 }
 
-function Copy({ id, title, body, align }: { id: string; title: string; body: string; align: "left" | "right" | "center" }) {
-  const a = { left: "text-left", right: "text-left lg:text-right", center: "text-center mx-auto" }[align];
-  return (
-    <Reveal className={`max-w-[30rem] ${a}`}>
-      <h2 id={id} className="display trim text-[clamp(2.4rem,4.4vw,4rem)]">{title}</h2>
-      <p className={`fluid-body mt-6 leading-relaxed text-white/80 ${align === "right" ? "lg:ml-auto" : ""} ${align === "center" ? "mx-auto" : ""}`}>
-        {body}
-      </p>
-    </Reveal>
-  );
-}
+/* ---------- 1. always know where to be ---------- */
 
-/* ---------- 1. Schedule ---------- */
+const HOUR = 70; // px per hour on the day grid
+const DAY_START = 12;
+const at = (h: number) => (h - DAY_START) * HOUR;
 
-function ScheduleCard() {
-  const rows: { time: string; title: string; where: string; file: BrandFile; note?: ReactNode }[] = [
-    { time: "1:00 PM", title: "Design Review", where: "Studio 3", file: "microsoft-outlook" },
-    {
-      time: "2:30 PM",
-      title: "Budget Review",
-      where: "Hudson 204",
-      file: "google-calendar",
-      note: (
-        <span className="inline-flex items-center gap-2 rounded-full bg-orange/15 px-3 py-1 text-orange">
-          <span className="size-1.5 rounded-full bg-orange" />
-          Leave by 2:18, it’s a 12 min walk
-        </span>
-      ),
-    },
-    {
-      time: "3:30 PM",
-      title: "1:1 with Dana",
-      where: "Teams call",
-      file: "microsoft-teams",
-      note: (
-        <span className="inline-flex items-center gap-2 rounded-full bg-[#ff6f7d]/15 px-3 py-1 text-[#ff9aa4]">
-          <span className="size-1.5 rounded-full bg-[#ff6f7d]" />
-          Overlaps your dentist appointment
-        </span>
-      ),
-    },
-  ];
+type Block = { title: string; where: string; file: BrandFile | null; from: number; to: number; col?: 0 | 1; tone: string };
+const blocks: Block[] = [
+  { title: "Lunch with Sam", where: "Corner Café", file: "google-calendar", from: 12, to: 12.75, tone: "bg-[#34a853]/20 border-[#34a853]/60" },
+  { title: "Design Review", where: "Studio 3", file: "microsoft-outlook", from: 13, to: 14, tone: "bg-[#0a64d8]/25 border-[#2f7cf5]/70" },
+  { title: "Budget Review", where: "Hudson 204", file: "google-calendar", from: 14.5, to: 15.25, tone: "bg-[#34a853]/20 border-[#34a853]/60" },
+  { title: "1:1 with Dana", where: "Teams call", file: "microsoft-teams", from: 15.5, to: 16.25, col: 0, tone: "bg-[#5b5fc7]/25 border-[#7b7fe0]/70" },
+  { title: "Dentist", where: "Dr. Lee, Main St", file: null, from: 15.75, to: 16.75, col: 1, tone: "bg-white/[0.07] border-white/25" },
+];
+
+function ScheduleDemo() {
+  // 1 clock moves to 2:18, 2 leave alert, 3 clash spotted, 4 clash alert, 5 tap Move, 6 Dana moves, 7 confirmed
+  const { ref, step } = useScript<HTMLDivElement>([700, 1500, 3600, 4300, 6200, 6700, 7500]);
+  const now = step >= 1 ? 14 + 18 / 60 : 13 + 52 / 60;
+  const clash = step >= 3 && step < 6;
+  const moved = step >= 6;
+
   return (
-    <Card>
-      <div className="flex items-baseline justify-between border-b border-white/[0.07] pb-5">
-        <p className="text-2xl font-medium tracking-[-0.02em]">Today</p>
-        <p className="tabular-nums text-white/60">Monday, Nov 16</p>
-      </div>
-      <ul className="mt-2">
-        {rows.map((r, i) => (
-          <Reveal key={r.time} delay={0.2 + i * 0.12}>
-            <li className="flex gap-4 border-b border-white/[0.07] py-5 last:border-0">
-              <span className="w-[4.5rem] shrink-0 pt-2 text-[15px] tabular-nums text-white/60">{r.time}</span>
-              <AppIcon file={r.file} />
-              <div className="min-w-0">
-                <p className="text-[17px] font-medium">{r.title}</p>
-                <p className="text-[15px] text-white/60">{r.where}</p>
-                {r.note && <p className="mt-2.5 text-[14px]">{r.note}</p>}
-              </div>
-            </li>
-          </Reveal>
-        ))}
-      </ul>
-      <Reveal delay={0.65}>
-        <div className="mt-2 flex items-center gap-3 rounded-2xl bg-white/[0.05] p-4">
-          <p className="flex-1 text-[15px] text-white/85">Move your 1:1 with Dana to Tuesday at 3:30?</p>
-          <span className="press rounded-full bg-white px-4 py-2 text-[14px] font-medium text-bg">Move</span>
+    <div ref={ref} className="relative">
+      <div className={`${card} p-5 sm:p-7`}>
+        <div className="flex items-end justify-between border-b border-white/[0.07] pb-4">
+          <div>
+            <p className="text-2xl font-medium tracking-[-0.02em]">Today</p>
+            <p className="text-[14px] text-white/55">Monday, November 16</p>
+          </div>
+          <div className="flex -space-x-1.5">
+            {(["microsoft-outlook", "google-calendar", "microsoft-teams"] as const).map((f) => (
+              <span key={f} className="rounded-[10px] ring-2 ring-[#14161c]">
+                <AppIcon file={f} size="size-8" />
+              </span>
+            ))}
+          </div>
         </div>
-      </Reveal>
-    </Card>
+
+        <div className="relative mt-4" style={{ height: at(17) + 8 }}>
+          {[12, 13, 14, 15, 16, 17].map((h) => (
+            <div key={h} className="absolute inset-x-0 flex items-center gap-3" style={{ top: at(h) - 8 }}>
+              <span className="w-12 text-right text-[12px] tabular-nums text-white/40">{h > 12 ? h - 12 : 12} PM</span>
+              <span className="h-px flex-1 bg-white/[0.06]" />
+            </div>
+          ))}
+          <div className="absolute inset-y-0 left-[3.75rem] right-0">
+            {blocks.map((b) => {
+              const isDana = b.title === "1:1 with Dana";
+              const hot = clash && b.col !== undefined;
+              return (
+                <motion.div
+                  key={b.title}
+                  initial={false}
+                  animate={isDana && moved ? { opacity: 0, x: 40, scale: 0.96 } : { opacity: 1, x: 0, scale: 1 }}
+                  transition={{ duration: 0.45, ease: easeInOut }}
+                  className={`absolute flex gap-2.5 overflow-hidden rounded-[10px] border px-3 py-2 ${b.tone} ${
+                    hot ? "!border-[#ff6f7d] shadow-[0_0_0_3px_rgba(255,111,125,0.25)]" : ""
+                  } transition-[border-color,box-shadow] duration-300`}
+                  style={{
+                    top: at(b.from) + 1,
+                    height: at(b.to) - at(b.from) - 3,
+                    left: b.col === 1 ? "50%" : 0,
+                    right: b.col === 0 ? "calc(50% + 4px)" : 0,
+                  }}
+                >
+                  {b.file ? <AppIcon file={b.file} size="size-6" /> : <span className="size-6 shrink-0 rounded-[7px] bg-white/15" />}
+                  <div className="min-w-0 leading-tight">
+                    <p className="truncate text-[14px] font-medium">{b.title}</p>
+                    <p className="truncate text-[12px] text-white/60">{b.where}</p>
+                  </div>
+                </motion.div>
+              );
+            })}
+            {/* where Dana's 1:1 used to be */}
+            <AnimatePresence>
+              {moved && (
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1, transition: { duration: 0.3, delay: 0.25 } }}
+                  className="absolute flex items-center rounded-[10px] border border-dashed border-white/25 px-3 text-[13px] text-white/60"
+                  style={{ top: at(15.5) + 1, height: at(16.25) - at(15.5) - 3, left: 0, right: "calc(50% + 4px)" }}
+                >
+                  Moved to Tue, 3:30
+                </motion.div>
+              )}
+            </AnimatePresence>
+            {/* now line */}
+            <motion.div
+              className="absolute inset-x-0 z-10 h-0.5 bg-orange"
+              initial={false}
+              animate={{ top: at(now) }}
+              transition={{ duration: 0.9, ease: easeInOut }}
+            >
+              <span className="absolute -left-1 -top-[3px] size-2 rounded-full bg-orange" />
+              <span className="absolute -top-2.5 right-0 rounded-full bg-orange px-2 py-0.5 text-[11px] font-semibold tabular-nums text-bg">
+                {step >= 1 ? "2:18 PM" : "1:52 PM"}
+              </span>
+            </motion.div>
+          </div>
+        </div>
+      </div>
+
+      {/* overlays hang off the card's left edge, next to the rows they're about */}
+      <div className="pointer-events-none absolute left-2 top-28 z-20 sm:left-4 lg:-left-[300px] lg:top-[118px]">
+        <AnimatePresence>
+          {step >= 2 && step < 4 && (
+            <motion.div key="leave" {...pop}>
+              <Note
+                accent
+                title="Leave by 2:18"
+                body="Budget review moved to Hudson 204, a 12 min walk. You’ll arrive at 2:30 on the dot."
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+      <div className="pointer-events-none absolute left-2 top-[300px] z-20 sm:left-4 lg:-left-[300px] lg:top-[318px]">
+        <AnimatePresence>
+          {step >= 4 && step < 7 && (
+            <motion.div key="clash" {...pop}>
+              <Note title="Clash at 3:30" body="Your 1:1 with Dana overlaps the dentist. Move it to Tuesday at 3:30? You’re both free.">
+                <div className="mt-3 grid grid-cols-2 gap-2 pl-12">
+                  <motion.span
+                    animate={step === 5 ? { scale: 0.97 } : { scale: 1 }}
+                    transition={{ duration: 0.12 }}
+                    className={`rounded-xl py-2 text-center text-[14px] font-semibold transition-colors ${step >= 5 ? "bg-white text-bg" : "bg-white/90 text-bg"}`}
+                  >
+                    Move to Tue
+                  </motion.span>
+                  <span className="rounded-xl bg-white/10 py-2 text-center text-[14px] text-white/80">Keep</span>
+                </div>
+              </Note>
+            </motion.div>
+          )}
+          {step >= 7 && (
+            <motion.div key="done" {...pop}>
+              <Note
+                icon={<AppIcon file="microsoft-teams" />}
+                title="Dana Accepted"
+                body="1:1 with Dana is now Tuesday at 3:30. Your afternoon is clear after the budget review."
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </div>
   );
 }
 
-/* ---------- 2. Ask ---------- */
+/* ---------- 2. ask about anything you heard ---------- */
 
+const QUESTION = "What did Priya say about the Q1 budget?";
 const ANSWER =
-  "Keep headcount flat and move $40k from events into tooling. Sam agreed, and you said you’d update the budget doc by Friday.";
+  "In today’s design review, Priya said to keep headcount flat and move $40k from events into tooling. Sam agreed, and you said you’d update the budget doc by Friday.";
+const WAVE = Array.from({ length: 46 }, (_, i) => 5 + Math.round(Math.abs(Math.sin(i * 0.62) * 16 + Math.sin(i * 1.9) * 7)));
 
-function AskCard() {
-  const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { once: true, amount: 0.5 });
+function AskDemo() {
+  // 1 start typing, 2 send, 3 searching, 4 answer streams, 5 sources, 6 follow-up
+  const { ref, step } = useScript<HTMLDivElement>([500, 2600, 2900, 3900, 6200, 7300]);
   const reduce = useReducedMotion();
-  const words = ANSWER.split(" ");
-  const [shown, setShown] = useState(0);
-  const count = reduce ? words.length : shown;
+  const [typed, setTyped] = useState(0);
+  const [words, setWords] = useState(0);
+  const all = ANSWER.split(" ");
 
   useEffect(() => {
-    if (!inView || reduce) return;
-    const id = setInterval(() => setShown((n) => (n >= words.length ? n : n + 1)), 70);
+    if (step !== 1 || reduce) return;
+    const id = setInterval(() => setTyped((n) => Math.min(QUESTION.length, n + 1)), 48);
     return () => clearInterval(id);
-  }, [inView, reduce, words.length]);
+  }, [step, reduce]);
+  useEffect(() => {
+    if (step < 4 || reduce) return;
+    const id = setInterval(() => setWords((n) => Math.min(all.length, n + 1)), 70);
+    return () => clearInterval(id);
+  }, [step, reduce, all.length]);
 
-  const done = count >= words.length;
+  const q = reduce || step >= 2 ? QUESTION : QUESTION.slice(0, typed);
+  const shown = reduce ? all.length : words;
+
   return (
-    <Card>
-      <div ref={ref} className="flex justify-end">
-        <p className="max-w-[85%] rounded-[22px] rounded-br-md bg-[#2e6bff] px-5 py-3 text-[17px] text-white">
-          What did Priya say about the Q1 budget?
-        </p>
+    <div ref={ref} className="relative">
+      <div className={`${card} flex min-h-[470px] flex-col p-5 sm:p-7`}>
+        <div className="flex items-center gap-2.5 border-b border-white/[0.07] pb-4">
+          <Mark className="size-5 text-white" />
+          <span className="font-logo text-[17px] font-semibold tracking-[-0.02em]">pinpoint</span>
+          <span className="ml-auto text-[13px] text-white/45">Ask</span>
+        </div>
+
+        <div className="flex-1 space-y-5 py-6">
+          <AnimatePresence>
+            {step >= 2 && (
+              <motion.div key="q" className="flex justify-end" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease }}>
+                <p className="max-w-[85%] rounded-[22px] rounded-br-md bg-blue px-5 py-3 text-[16px] text-white">{QUESTION}</p>
+              </motion.div>
+            )}
+            {step === 3 && (
+              <motion.p key="s" className="flex items-center gap-2.5 text-[14px] text-white/60" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.15 } }}>
+                <span className="flex h-4 items-center gap-[3px]">
+                  {[0, 1, 2, 3].map((i) => (
+                    <motion.span key={i} className="w-[3px] rounded-full bg-orange" animate={{ height: [4, 14, 4] }} transition={{ duration: 0.7, repeat: Infinity, delay: i * 0.1 }} />
+                  ))}
+                </span>
+                Searching 3 conversations and 2 docs
+              </motion.p>
+            )}
+            {step >= 4 && (
+              <motion.p key="a" className="text-[18px] leading-relaxed" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                {all.slice(0, shown).join(" ")}
+                {shown < all.length && <span className="caret ml-1 inline-block size-2 rounded-full bg-orange align-middle" />}
+              </motion.p>
+            )}
+          </AnimatePresence>
+        </div>
+
+        <div className="flex items-center gap-3 rounded-2xl border border-white/[0.1] bg-white/[0.04] px-4 py-3">
+          <span className={`min-w-0 flex-1 truncate text-[16px] ${q && step < 2 ? "text-white" : "text-white/40"}`}>
+            {step < 2 && q ? q : "Ask about anything you heard…"}
+            {step === 1 && <span className="caret ml-px inline-block h-[1.1em] w-px translate-y-[3px] bg-white" />}
+          </span>
+          <motion.span
+            animate={step === 2 ? { scale: [1, 0.9, 1] } : { scale: 1 }}
+            transition={{ duration: 0.25 }}
+            className={`grid size-9 place-items-center rounded-full transition-colors ${step === 1 && typed > 3 ? "bg-blue text-white" : "bg-white/10 text-white/50"}`}
+          >
+            <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
+              <path d="M12 19V5M5.5 11.5L12 5l6.5 6.5" />
+            </svg>
+          </motion.span>
+        </div>
       </div>
-      <div className="mt-6">
-        <p className="flex items-center gap-2 text-[15px] text-white/70">
-          <Mark className="size-4 text-white" />
-          <span className="font-logo font-semibold text-white">pinpoint</span>
-        </p>
-        <p className="mt-3 min-h-[5.6em] text-[19px] leading-relaxed">
-          {words.slice(0, count).join(" ")}
-          {!done && <span className="caret ml-1 inline-block size-2 rounded-full bg-orange align-middle" />}
-        </p>
+
+      {/* sources fan out past the card's edge */}
+      <div className="pointer-events-none relative z-20 mt-4 space-y-3 lg:absolute lg:left-[calc(100%-44px)] lg:top-20 lg:mt-0">
+        <AnimatePresence>
+          {step >= 5 && (
+            <motion.div key="clip" {...pop} className={`${card} w-full p-4 lg:w-[350px]`}>
+              <div className="flex items-center gap-3">
+                <PinIcon size="size-8" />
+                <div className="min-w-0">
+                  <p className="text-[14px] font-semibold">Heard by Pinpoint</p>
+                  <p className="text-[12px] text-white/55">Design Review, today at 1:12 PM</p>
+                </div>
+              </div>
+              <div className="mt-3 flex h-8 items-center justify-between">
+                {WAVE.map((h, i) => (
+                  <span key={i} className={`w-[3px] rounded-full ${i > 17 && i < 31 ? "bg-orange" : "bg-white/25"}`} style={{ height: h }} />
+                ))}
+              </div>
+              <p className="mt-3 text-[14px] leading-snug text-white/85">
+                <span className="text-white/50">Priya:</span> “Let’s keep headcount flat and put the <mark className="rounded bg-orange/25 px-0.5 text-white">$40k from events into tooling</mark>.”
+              </p>
+            </motion.div>
+          )}
+          {step >= 5 && (
+            <motion.div key="docs" {...pop} transition={{ delay: 0.08 }} className="flex gap-2 lg:pl-10">
+              <span className={`${card} flex items-center gap-2 whitespace-nowrap rounded-full py-1.5 pl-1.5 pr-3.5 text-[13px]`}>
+                <AppIcon file="slack-icon" size="size-6" />
+                #finance, Oct 14
+              </span>
+              <span className={`${card} flex items-center gap-2 whitespace-nowrap rounded-full py-1.5 pl-1.5 pr-3.5 text-[13px]`}>
+                <AppIcon file="google-drive" size="size-6" />
+                Q1 Budget, Draft 3
+              </span>
+            </motion.div>
+          )}
+          {step >= 6 && (
+            <motion.div key="fu" {...pop}>
+              <Note title="Follow-Up Added" body="Update the Q1 budget doc, due Friday. I’ll remind you Thursday afternoon." />
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
-      <motion.div
-        initial={false}
-        animate={{ opacity: done ? 1 : 0, y: done ? 0 : 8 }}
-        transition={{ duration: 0.4, ease }}
-        className="mt-6 space-y-2 border-t border-white/[0.07] pt-5"
-      >
-        <p className="text-[13px] text-white/50">From</p>
-        <p className="flex items-center gap-3 text-[15px]">
-          <span className="grid size-9 place-items-center rounded-[9px] bg-bg shadow-[0_0_0_1px_rgba(255,255,255,0.14)]">
-            <Mark className="size-4 text-white" />
-          </span>
-          <span>
-            Heard by Pinpoint <span className="text-white/55">in Design Review, today at 1:12 PM</span>
-          </span>
-        </p>
-        <p className="flex items-center gap-3 text-[15px]">
-          <AppIcon file="slack-icon" />
-          <span>
-            #finance <span className="text-white/55">thread, Oct 14</span>
-          </span>
-        </p>
-        <p className="flex items-center gap-3 text-[15px]">
-          <AppIcon file="google-drive" />
-          <span>
-            Q1 Budget, Draft 3 <span className="text-white/55">in Drive</span>
-          </span>
-        </p>
-      </motion.div>
-    </Card>
+    </div>
   );
 }
 
-/* ---------- 3. Privacy ---------- */
+/* ---------- 3. private by design ---------- */
 
-function Toggle({ on }: { on: boolean }) {
+const models: { id: string; name: string; icon: ReactNode }[] = [
+  {
+    id: "phone",
+    name: "On This iPhone",
+    icon: (
+      <span className="grid size-8 place-items-center rounded-[9px] bg-white/10">
+        <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden>
+          <rect x="6.5" y="2.5" width="11" height="19" rx="2.8" />
+          <path d="M10.5 18.5h3" strokeLinecap="round" />
+        </svg>
+      </span>
+    ),
+  },
+  { id: "claude", name: "Claude", icon: <AppIcon file="claude" size="size-8" /> },
+  { id: "chatgpt", name: "ChatGPT", icon: <AppIcon file="openai" size="size-8" /> },
+  { id: "gemini", name: "Gemini", icon: <AppIcon file="gemini" size="size-8" /> },
+  { id: "muse", name: "Muse", icon: <AppIcon file="muse" size="size-8" /> },
+];
+
+function Switch({ on }: { on: boolean }) {
   return (
-    <span className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full p-[3px] ${on ? "bg-[#34c759]" : "bg-white/15"}`}>
-      <span className={`size-[22px] rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.35)] ${on ? "translate-x-5" : ""}`} />
+    <span className={`relative inline-flex h-[26px] w-[44px] shrink-0 items-center rounded-full p-[3px] transition-colors duration-200 ${on ? "bg-[#34c759]" : "bg-white/15"}`}>
+      <motion.span
+        className="size-5 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.35)]"
+        initial={false}
+        animate={{ x: on ? 18 : 0, scaleX: [1, 1.12, 1] }}
+        transition={{ x: { duration: 0.22, ease: easeInOut }, scaleX: { duration: 0.22 } }}
+      />
     </span>
   );
 }
 
-function PrivacyCard() {
-  const where: { label: string; desc: string; icon: ReactNode; on?: boolean }[] = [
-    {
-      label: "On This iPhone",
-      desc: "Nothing leaves your phone",
-      on: true,
-      icon: (
-        <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden>
-          <rect x="6.5" y="2.5" width="11" height="19" rx="2.8" />
-          <path d="M10.5 18.5h3" strokeLinecap="round" />
-        </svg>
-      ),
-    },
-    { label: "Claude by Anthropic", desc: "Approved connection, off unless you choose it", icon: <Logo file="claude" tone="original" className="size-5" /> },
-    { label: "ChatGPT by OpenAI", desc: "Approved connection, off unless you choose it", icon: <Logo file="openai" tone="original" className="size-5 invert" /> },
-  ];
+function PrivacyDemo() {
+  // 1 tap Claude, 2 sheet opens, 3 tap Allow, 4 connected, 5 medical toggle on, 6 paused alert
+  const { ref, step } = useScript<HTMLDivElement>([900, 1200, 3300, 3600, 4900, 5600]);
+  const selected = step >= 4 ? "claude" : "phone";
   const rules = [
     { t: "Delete raw audio after 24 hours", on: true },
-    { t: "Pause recording at medical offices", on: true },
-    { t: "Process new recordings only while charging", on: true },
+    { t: "Process recordings only while charging", on: true },
+    { t: "Pause at medical offices", on: step >= 5 },
     { t: "Back up notes to iCloud", on: false },
   ];
+
   return (
-    <Card className="grid gap-8 md:grid-cols-2 md:gap-10">
-      <div>
-        <p className="text-xl font-medium tracking-[-0.02em]">Where Pinpoint Thinks</p>
-        <ul className="mt-5 space-y-2.5">
-          {where.map((w, i) => (
-            <Reveal key={w.label} delay={0.15 + i * 0.1}>
-              <li
-                className={`flex items-center gap-4 rounded-2xl border p-4 ${
-                  w.on ? "border-[#2e6bff]/70 bg-[#2e6bff]/12" : "border-white/[0.08] bg-white/[0.03]"
-                }`}
-              >
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/[0.07] text-white">{w.icon}</span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[16px] font-medium">{w.label}</span>
-                  <span className="block text-[14px] text-white/60">{w.desc}</span>
-                </span>
-                {w.on && (
-                  <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[#2e6bff] text-white">
-                    <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden>
-                      <path d="M5 12.5l4.5 4.5L19 7.5" />
-                    </svg>
-                  </span>
-                )}
-              </li>
-            </Reveal>
-          ))}
-        </ul>
-      </div>
-      <div>
-        <p className="text-xl font-medium tracking-[-0.02em]">Your Rules</p>
-        <ul className="mt-5">
-          {rules.map((r, i) => (
-            <Reveal key={r.t} delay={0.3 + i * 0.1}>
-              <li className="flex items-center justify-between gap-4 border-b border-white/[0.07] py-4 text-[16px] last:border-0">
+    <div ref={ref} className="relative">
+      <div className={`${card} grid gap-6 p-5 sm:p-7 md:grid-cols-[1fr_1.1fr] md:gap-8`}>
+        <div>
+          <p className="text-[17px] font-medium">Where Pinpoint Thinks</p>
+          <p className="text-[13px] text-white/50">Recordings never leave your phone.</p>
+          <LayoutGroup id="models">
+            <ul className="mt-4 space-y-1">
+              {models.map((m) => {
+                const on = selected === m.id;
+                return (
+                  <motion.li
+                    key={m.id}
+                    animate={m.id === "claude" && (step === 1 || step === 3) ? { scale: 0.97 } : { scale: 1 }}
+                    transition={{ duration: 0.12 }}
+                    className="relative flex items-center gap-3 rounded-[14px] px-2.5 py-2"
+                  >
+                    {on && <motion.span layoutId="model-pick" className="absolute inset-0 rounded-[14px] border border-blue/70 bg-blue/15" transition={{ duration: 0.4, ease: easeInOut }} />}
+                    <span className="relative">{m.icon}</span>
+                    <span className="relative flex-1 text-[16px]">{m.name}</span>
+                    {on && (
+                      <motion.span layoutId="model-check" className="relative grid size-6 place-items-center rounded-full bg-blue text-white" transition={{ duration: 0.4, ease: easeInOut }}>
+                        <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden>
+                          <path d="M5 12.5l4.5 4.5L19 7.5" />
+                        </svg>
+                      </motion.span>
+                    )}
+                  </motion.li>
+                );
+              })}
+            </ul>
+          </LayoutGroup>
+        </div>
+        <div>
+          <p className="text-[17px] font-medium">Your Rules</p>
+          <p className="text-[13px] text-white/50">Change them any time.</p>
+          <ul className="mt-4 divide-y divide-white/[0.06]">
+            {rules.map((r) => (
+              <li key={r.t} className="flex items-center justify-between gap-4 py-3 text-[15px]">
                 {r.t}
-                <Toggle on={r.on} />
+                <Switch on={r.on} />
               </li>
-            </Reveal>
-          ))}
-        </ul>
+            ))}
+          </ul>
+        </div>
       </div>
-    </Card>
+
+      {/* the permission sheet opens over the card, from the row you tapped */}
+      <AnimatePresence>
+        {step >= 2 && step < 4 && (
+          <motion.div
+            key="sheet"
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1, transition: { duration: 0.25, ease } }}
+            exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.2, ease } }}
+            style={{ transformOrigin: "20% 40%" }}
+            className="absolute left-4 right-4 top-16 z-20 mx-auto max-w-[400px] rounded-[24px] border border-white/[0.14] bg-[rgba(34,38,52,0.9)] p-5 shadow-[0_40px_80px_-20px_rgba(0,0,0,0.9)] backdrop-blur-2xl md:left-[16%] md:right-auto"
+          >
+            <div className="flex items-center gap-3">
+              <AppIcon file="claude" size="size-10" />
+              <p className="text-[17px] font-semibold">Use Claude for questions?</p>
+            </div>
+            <p className="mt-3 text-[14px] leading-relaxed text-white/80">
+              Pinpoint sends only the text of your question and the notes it needs. Audio stays on this iPhone.
+            </p>
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <span className="rounded-xl bg-white/10 py-2.5 text-center text-[14px]">Not Now</span>
+              <motion.span
+                animate={step === 3 ? { scale: 0.97 } : { scale: 1 }}
+                transition={{ duration: 0.12 }}
+                className="rounded-xl bg-blue py-2.5 text-center text-[14px] font-semibold text-white"
+              >
+                Allow
+              </motion.span>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <div className="pointer-events-none absolute -bottom-10 right-2 z-20 sm:right-6 lg:-right-16">
+        <AnimatePresence>
+          {step >= 6 && (
+            <motion.div key="paused" {...pop}>
+              <Note title="Recording Paused" body="You’re at Dr. Lee’s office, so Pinpoint stopped listening until you leave." />
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </div>
   );
 }
 
@@ -268,54 +515,48 @@ function PrivacyCard() {
 export function Features() {
   return (
     <>
-      <section id="where" aria-labelledby="where-title" className="relative overflow-hidden bg-bg py-28 sm:py-36">
-        <div aria-hidden className="absolute inset-0 bg-[radial-gradient(50%_60%_at_85%_60%,rgba(46,107,255,0.22),transparent_70%)]" />
-        <div className="relative mx-auto grid max-w-[1200px] items-center gap-14 px-5 sm:px-8 lg:grid-cols-[1fr_1.1fr] lg:gap-20">
-          <div>
-            <Copy
-              id="where-title"
-              align="left"
-              title="Always Know Where to Be"
-              body="Pinpoint puts every calendar on one timeline, tells you when to leave, and flags plans that collide before they do."
-            />
-          </div>
-          <Reveal delay={0.1}>
-            <ScheduleCard />
-          </Reveal>
-        </div>
-      </section>
-
-      <section id="ask" aria-labelledby="ask-title" className="relative overflow-hidden bg-bg py-28 sm:py-36">
-        <div aria-hidden className="absolute inset-0 bg-[radial-gradient(50%_60%_at_15%_50%,rgba(255,164,102,0.14),transparent_70%)]" />
-        <div className="relative mx-auto grid max-w-[1200px] items-center gap-14 px-5 sm:px-8 lg:grid-cols-[1.1fr_1fr] lg:gap-20">
-          <Reveal delay={0.1} className="order-2 lg:order-1">
-            <AskCard />
-          </Reveal>
-          <div className="order-1 lg:order-2">
-            <Copy
-              id="ask-title"
-              align="right"
-              title="Ask About Anything You Heard"
-              body="Pinpoint remembers your conversations, so you can ask what was decided and see exactly where it came from."
-            />
+      <section id="where" aria-labelledby="where-title" className="relative overflow-hidden bg-bg pb-24 pt-24 lg:pb-28">
+        <DotField focus={{ x: 0.72, y: 0.6 }} />
+        <div className="relative mx-auto max-w-[1240px] px-5 sm:px-8">
+          <Heading
+            id="where-title"
+            align="left"
+            title="always know where to be"
+            sub="Every calendar on one timeline, with a heads-up before plans collide."
+          />
+          <div className="mt-10 lg:-mt-6 lg:ml-auto lg:w-[640px]">
+            <ScheduleDemo />
           </div>
         </div>
       </section>
 
-      <section id="privacy" aria-labelledby="privacy-title" className="relative overflow-hidden bg-bg py-28 sm:py-36">
-        <div aria-hidden className="absolute inset-0 bg-[radial-gradient(60%_50%_at_50%_100%,rgba(46,107,255,0.22),transparent_70%)]" />
-        <div className="relative mx-auto max-w-[1000px] px-5 sm:px-8">
-          <div>
-            <Copy
-              id="privacy-title"
-              align="center"
-              title="Private by Design"
-              body="Recordings stay on your phone, and you decide when Pinpoint thinks and whether an approved model ever helps."
-            />
+      <section id="ask" aria-labelledby="ask-title" className="relative overflow-hidden bg-bg pb-24 pt-24 lg:pb-28">
+        <DotField focus={{ x: 0.3, y: 0.62 }} />
+        <div className="relative mx-auto max-w-[1240px] px-5 sm:px-8">
+          <Heading
+            id="ask-title"
+            align="right"
+            title="ask about anything you heard"
+            sub="Ask what was decided, and see exactly where Pinpoint heard it."
+          />
+          <div className="mt-10 lg:-mt-2 lg:w-[620px]">
+            <AskDemo />
           </div>
-          <Reveal delay={0.1} className="mt-14">
-            <PrivacyCard />
-          </Reveal>
+        </div>
+      </section>
+
+      <section id="privacy" aria-labelledby="privacy-title" className="relative overflow-hidden bg-bg pb-32 pt-24">
+        <DotField focus={{ x: 0.5, y: 0.66 }} />
+        <div className="relative mx-auto max-w-[1240px] px-5 sm:px-8">
+          <Heading
+            id="privacy-title"
+            align="center"
+            title="private by design"
+            sub="Recordings stay on your phone, and you choose which model helps."
+          />
+          <div className="mx-auto mt-10 max-w-[860px]">
+            <PrivacyDemo />
+          </div>
         </div>
       </section>
     </>
