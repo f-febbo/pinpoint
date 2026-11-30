@@ -2,11 +2,26 @@
  * Quiet background patterns, one per section, each tied to what the section is about.
  * They sit behind content, fade toward the edges, and never compete with the cards.
  */
-type Kind = "grid" | "waves" | "rings" | "halftone";
+type Kind = "grid" | "hatch" | "waves" | "rings" | "halftone";
 
 const fade = (at: string) => `radial-gradient(60% 65% at ${at}, #000 0%, rgba(0,0,0,0.5) 55%, transparent 85%)`;
 
 export function Texture({ kind, at = "50% 50%" }: { kind: Kind; at?: string }) {
+  if (kind === "hatch") {
+    // fine diagonal pinstripes, like the weave of fabric on a wearable
+    return (
+      <div
+        aria-hidden
+        className="absolute inset-0"
+        style={{
+          backgroundImage:
+            "repeating-linear-gradient(135deg, rgba(109,151,255,0.16) 0 1px, transparent 1px 12px), repeating-linear-gradient(45deg, rgba(109,151,255,0.05) 0 1px, transparent 1px 24px)",
+          maskImage: fade(at),
+        }}
+      />
+    );
+  }
+
   if (kind === "grid") {
     // a calendar grid: hour lines with fainter half-hour lines between
     return (

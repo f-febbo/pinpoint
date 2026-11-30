@@ -4,6 +4,8 @@
   /* midnight black: primary */
   --color-bg: #05060d;
   --color-bg-2: #080b17;
+  /* lifted navy for alternating sections */
+  --color-navy: #0f1a3e;
   --color-surface: #0e1324;
   --color-surface-2: #151c33;
   --color-border: #222b45;
@@ -248,8 +250,7 @@ body {
 }
 .gift-nudge { animation: gift-nudge 1.3s both; transform-origin: center; }
 
-/* example UI inside the feature cards: app-like weight and tracking */
+/* example UI inside the feature cards: one font, app-like weight and tracking */
 .demo { font-weight: 450; letter-spacing: 0.002em; word-spacing: 0.04em; }
 .demo .font-medium { font-weight: 600; letter-spacing: -0.008em; }
 .demo .font-semibold { font-weight: 650; letter-spacing: -0.008em; }
-.demo .font-pixel { font-weight: 400; letter-spacing: 0; }
