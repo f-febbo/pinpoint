@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Poppins } from "next/font/google";
+import { Geist_Pixel, Poppins } from "next/font/google";
 import localFont from "next/font/local";
 import { SvgFilters } from "@/components/landing/svg-filters";
 import "./globals.css";
@@ -19,10 +19,36 @@ const poppins = Poppins({
   weight: ["600"],
 });
 
+// Geist Pixel, for small captions that match the hero's pixel look
+const pixel = Geist_Pixel({
+  variable: "--font-geist-pixel",
+  subsets: ["latin"],
+});
+
+const SITE = "https://f-febbo.github.io/pinpoint";
+const TITLE = "pinpoint: your day, pinpointed.";
+const DESCRIPTION =
+  "A wearable pin that listens to your day and turns every app’s noise into what to do next.";
+
 export const metadata: Metadata = {
-  title: "pinpoint: everything you need, in one place",
-  description:
-    "pinpoint is a pin you wear and an app you check. It keeps track of where you need to be, what you said you’d do, and everything in between.",
+  metadataBase: new URL(SITE),
+  title: TITLE,
+  description: DESCRIPTION,
+  // the link preview shown in iMessage, Slack, LinkedIn, X and friends
+  openGraph: {
+    type: "website",
+    url: `${SITE}/`,
+    siteName: "pinpoint",
+    title: TITLE,
+    description: DESCRIPTION,
+    images: [{ url: `${SITE}/og.png`, width: 1200, height: 630, alt: "pinpoint: your day, pinpointed." }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: TITLE,
+    description: DESCRIPTION,
+    images: [`${SITE}/og.png`],
+  },
 };
 
 export const viewport: Viewport = {
@@ -31,7 +57,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${switzer.variable} ${poppins.variable} antialiased`}>
+    <html lang="en" className={`${switzer.variable} ${poppins.variable} ${pixel.variable} antialiased`}>
       <body className="min-h-full">
         <SvgFilters />
         {children}

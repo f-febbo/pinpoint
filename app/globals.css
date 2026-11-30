@@ -39,6 +39,7 @@
 
   --font-sans: var(--font-switzer), ui-sans-serif, system-ui, sans-serif;
   --font-logo: var(--font-poppins), var(--font-switzer), sans-serif;
+  --font-pixel: var(--font-geist-pixel), ui-monospace, monospace;
 }
 
 html {
