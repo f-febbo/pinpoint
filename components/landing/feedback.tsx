@@ -3,7 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useState, type FormEvent } from "react";
 import form from "@/lib/form.json";
-import { DotField } from "./dot-field";
+import { Texture } from "./texture";
 import { Explainer } from "./explainer";
 import { Heading } from "./features";
 import { Mark } from "./mark";
@@ -252,8 +252,9 @@ export function Feedback() {
   };
 
   return (
-    <section id="feedback" aria-labelledby="feedback-title" className="relative overflow-hidden bg-bg pb-28 pt-24">
-      <DotField focus={{ x: 0.5, y: 0.55 }} />
+    <section id="feedback" aria-labelledby="feedback-title" className="relative overflow-hidden bg-[#0b1024] pb-28 pt-28">
+      <Texture kind="halftone" at="62% 55%" />
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-bg to-transparent" />
       <div className="relative mx-auto max-w-[1240px] px-5 sm:px-8">
         <Heading
           id="feedback-title"

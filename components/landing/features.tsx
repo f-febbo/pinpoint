@@ -3,7 +3,7 @@
 import { AnimatePresence, LayoutGroup, motion, useInView, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Logo, type BrandFile } from "./brands";
-import { DotField } from "./dot-field";
+import { Texture } from "./texture";
 import { Mark } from "./mark";
 
 const ease = [0.23, 1, 0.32, 1] as const;
@@ -31,8 +31,8 @@ function useScript<T extends HTMLElement>(times: number[]) {
 
 function AppIcon({ file, size = "size-9" }: { file: BrandFile; size?: string }) {
   return (
-    <span className={`grid ${size} shrink-0 place-items-center rounded-[9px] bg-white`}>
-      <Logo file={file} tone="original" className="size-[62%]" />
+    <span className={`grid ${size} shrink-0 place-items-center rounded-[9px] bg-[linear-gradient(180deg,#2a2f3d,#1a1d27)] shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_0_0_1px_rgba(255,255,255,0.08)]`}>
+      <Logo file={file} tone="original" className={`size-[62%] ${file === "openai" ? "invert" : ""}`} />
     </span>
   );
 }
@@ -515,8 +515,9 @@ function PrivacyDemo() {
 export function Features() {
   return (
     <>
-      <section id="where" aria-labelledby="where-title" className="relative overflow-hidden bg-bg pb-24 pt-24 lg:pb-28">
-        <DotField focus={{ x: 0.72, y: 0.6 }} />
+      <section id="where" aria-labelledby="where-title" className="relative overflow-hidden bg-bg pb-28 pt-16 lg:pb-32">
+        <Texture kind="grid" at="72% 58%" />
+        <div aria-hidden className="absolute inset-0 bg-[radial-gradient(45%_50%_at_75%_60%,rgba(46,107,255,0.16),transparent_70%)]" />
         <div className="relative mx-auto max-w-[1240px] px-5 sm:px-8">
           <Heading
             id="where-title"
@@ -530,8 +531,11 @@ export function Features() {
         </div>
       </section>
 
-      <section id="ask" aria-labelledby="ask-title" className="relative overflow-hidden bg-bg pb-24 pt-24 lg:pb-28">
-        <DotField focus={{ x: 0.3, y: 0.62 }} />
+      <section id="ask" aria-labelledby="ask-title" className="relative overflow-hidden bg-[#0b1024] pb-28 pt-28 lg:pb-32">
+        <Texture kind="waves" at="50% 58%" />
+        <div aria-hidden className="absolute inset-0 bg-[radial-gradient(45%_50%_at_25%_60%,rgba(255,164,102,0.12),transparent_70%)]" />
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-bg to-transparent" />
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-bg to-transparent" />
         <div className="relative mx-auto max-w-[1240px] px-5 sm:px-8">
           <Heading
             id="ask-title"
@@ -545,8 +549,9 @@ export function Features() {
         </div>
       </section>
 
-      <section id="privacy" aria-labelledby="privacy-title" className="relative overflow-hidden bg-bg pb-32 pt-24">
-        <DotField focus={{ x: 0.5, y: 0.66 }} />
+      <section id="privacy" aria-labelledby="privacy-title" className="relative overflow-hidden bg-bg pb-32 pt-28">
+        <Texture kind="rings" at="50% 64%" />
+        <div aria-hidden className="absolute inset-0 bg-[radial-gradient(40%_45%_at_50%_64%,rgba(46,107,255,0.14),transparent_70%)]" />
         <div className="relative mx-auto max-w-[1240px] px-5 sm:px-8">
           <Heading
             id="privacy-title"

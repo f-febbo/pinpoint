@@ -86,7 +86,7 @@ function Notification({ n, glass }: { n: Note; glass: boolean }) {
           <Mark className="size-5 text-white" />
         </span>
       ) : (
-        <span className="grid size-[38px] shrink-0 place-items-center rounded-[9px] bg-white">
+        <span className="grid size-[38px] shrink-0 place-items-center rounded-[9px] bg-[linear-gradient(180deg,#2a2f3d,#1a1d27)] shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_0_0_1px_rgba(255,255,255,0.08)]">
           <Logo file={n.icon} tone="original" className="size-6" />
         </span>
       )}
@@ -233,6 +233,7 @@ export function Hero() {
       className="relative flex h-svh min-h-[720px] flex-col overflow-hidden bg-bg"
     >
       <AsciiField anchor={pin} burst={burst} />
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-[22vh] bg-gradient-to-b from-transparent to-bg" />
       {/* keep the title calm and the edges dark */}
       <div
         aria-hidden
