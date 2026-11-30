@@ -8,18 +8,28 @@ const fade = (at: string) => `radial-gradient(60% 65% at ${at}, #000 0%, rgba(0,
 
 export function Texture({ kind, at = "50% 50%" }: { kind: Kind; at?: string }) {
   if (kind === "hatch") {
-    // fine diagonal pinstripes, like the weave of fabric on a wearable
-    return (
+    // fine diagonal pinstripes, colored by wide diagonal bands (blue, violet, cantaloupe)
+    // that sweep across the page, so the color shifts left to right and carries between sections
+    const bands =
+      "repeating-linear-gradient(115deg, rgba(109,151,255,0.42) 0px, rgba(170,120,255,0.42) 520px, rgba(255,164,102,0.46) 1040px, rgba(170,120,255,0.42) 1560px, rgba(109,151,255,0.42) 2080px)";
+    const fadeY = "linear-gradient(180deg, transparent 0, #000 320px, #000 calc(100% - 200px), transparent 100%)";
+    const layer = (stripes: string, opacity: number) => (
       <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 z-[1]"
+        className="absolute inset-0"
         style={{
-          backgroundImage:
-            "repeating-linear-gradient(135deg, rgba(109,151,255,0.2) 0 1px, transparent 1px 12px), repeating-linear-gradient(45deg, rgba(109,151,255,0.07) 0 1px, transparent 1px 24px)",
-          // fades in from the hero and out before the footer, steady everywhere between
-          maskImage: "linear-gradient(180deg, transparent 0, #000 320px, #000 calc(100% - 200px), transparent 100%)",
+          backgroundImage: bands,
+          opacity,
+          maskImage: `${stripes}, ${fadeY}`,
+          maskComposite: "intersect",
+          WebkitMaskComposite: "source-in",
         }}
       />
+    );
+    return (
+      <div aria-hidden className="pointer-events-none absolute inset-0 z-[1]">
+        {layer("repeating-linear-gradient(135deg, #000 0 1px, transparent 1px 12px)", 0.62)}
+        {layer("repeating-linear-gradient(45deg, #000 0 1px, transparent 1px 24px)", 0.22)}
+      </div>
     );
   }
 
