@@ -37,10 +37,13 @@ function splitNumbered(q: Q) {
     if (m) described.set(m[1], m[2]);
     else rest.push(l);
   }
+  const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1).replace(/\.?$/, ".");
   const options = (q.options ?? []).map((o) => {
+    const dash = o.match(/^(.+?)\s+[–—-]\s+(.+)$/); // "Wearable pin – capture reminders…"
+    if (dash) return { value: o, title: dash[1], desc: cap(dash[2]) };
     const m = o.match(/^(\d+)\)\s*(.+)$/);
     const desc = m ? described.get(m[1]) : undefined;
-    return { value: o, title: m ? m[2] : o, desc: desc ? desc.charAt(0).toUpperCase() + desc.slice(1) + "." : undefined };
+    return { value: o, title: m ? m[2] : o, desc: desc ? cap(desc) : undefined };
   });
   return { heading: rest.join(" ") || q.label, options };
 }
@@ -50,7 +53,7 @@ const inputCls =
 
 function Field({ q, value, set }: { q: Q; value: string | string[] | undefined; set: (v: string | string[]) => void }) {
   const id = q.entry.replace(".", "-");
-  const req = q.required ? <span className="text-orange"> *</span> : null;
+  const req = q.required ? <span className="text-white/45"> *</span> : null;
 
   if (q.type === "radio" || q.type === "checkbox") {
     const { heading, options } = splitNumbered(q);
@@ -58,7 +61,7 @@ function Field({ q, value, set }: { q: Q; value: string | string[] | undefined; 
     const cards = options.some((o) => o.desc);
     return (
       <fieldset>
-        <legend className="mb-3 text-[17px] font-medium leading-snug">
+        <legend className="mb-3 text-[17px] font-semibold leading-snug">
           {heading}
           {req}
         </legend>
@@ -70,7 +73,7 @@ function Field({ q, value, set }: { q: Q; value: string | string[] | undefined; 
             return (
               <label
                 key={o.value}
-                className={`cursor-pointer border transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-orange ${
+                className={`cursor-pointer border transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-blue-soft ${
                   cards ? "rounded-2xl p-5" : "rounded-full px-5 py-3"
                 } ${on ? "border-blue/70 bg-blue/12" : "border-white/10 bg-white/[0.04] hover:border-white/25"}`}
               >
@@ -83,8 +86,8 @@ function Field({ q, value, set }: { q: Q; value: string | string[] | undefined; 
                       {on && <span className="size-2 rounded-full bg-blue" />}
                     </span>
                     <span>
-                      <span className="block text-lg font-medium">{o.title}</span>
-                      {o.desc && <span className="mt-1 block text-muted">{o.desc}</span>}
+                      <span className="block text-[17px] font-semibold">{o.title}</span>
+                      {o.desc && <span className="mt-1 block text-[14px] leading-snug text-white/60">{o.desc}</span>}
                     </span>
                   </span>
                 ) : (
@@ -99,18 +102,22 @@ function Field({ q, value, set }: { q: Q; value: string | string[] | undefined; 
   }
 
   if (q.type === "scale") {
+    const ends = q.label.match(/\(\s*\d+\s+(?:being|is|=)\s+(.+?)\s+and\s+\d+\s+(?:being|is|=)\s+(.+?)\s*\)/i);
+    const label = ends ? q.label.replace(ends[0], "").trim() : q.label;
+    const lo = q.minLabel || (ends ? ends[1].charAt(0).toUpperCase() + ends[1].slice(1) : "");
+    const hi = q.maxLabel || (ends ? ends[2].charAt(0).toUpperCase() + ends[2].slice(1) : "");
     const nums = Array.from({ length: (q.max ?? 5) - (q.min ?? 1) + 1 }, (_, i) => String((q.min ?? 1) + i));
     return (
       <fieldset>
-        <legend className="mb-3 text-[17px] font-medium leading-snug">
-          {q.label}
+        <legend className="mb-3 text-[17px] font-semibold leading-snug">
+          {label}
           {req}
         </legend>
         <div className="flex gap-2">
           {nums.map((n) => (
             <label
               key={n}
-              className={`grid h-14 flex-1 cursor-pointer place-items-center rounded-2xl border tabular-nums transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-orange ${
+              className={`grid h-12 flex-1 cursor-pointer place-items-center rounded-2xl border tabular-nums transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-blue-soft ${
                 value === n ? "border-blue/70 bg-blue/12" : "border-white/10 bg-white/[0.04] hover:border-white/25"
               }`}
             >
@@ -119,9 +126,9 @@ function Field({ q, value, set }: { q: Q; value: string | string[] | undefined; 
             </label>
           ))}
         </div>
-        <div className="mt-2 flex justify-between text-sm text-muted">
-          <span>{q.minLabel}</span>
-          <span>{q.maxLabel}</span>
+        <div className="mt-2 flex justify-between text-[13px] text-white/55">
+          <span>{lo}</span>
+          <span>{hi}</span>
         </div>
       </fieldset>
     );
@@ -130,7 +137,7 @@ function Field({ q, value, set }: { q: Q; value: string | string[] | undefined; 
   if (q.type === "dropdown") {
     return (
       <div>
-        <label htmlFor={id} className="mb-3 block text-[17px] font-medium leading-snug">
+        <label htmlFor={id} className="mb-3 block text-[17px] font-semibold leading-snug">
           {q.label}
           {req}
         </label>
@@ -147,7 +154,7 @@ function Field({ q, value, set }: { q: Q; value: string | string[] | undefined; 
   const isEmail = /e-?mail/i.test(q.label);
   return (
     <div>
-      <label htmlFor={id} className="mb-3 block text-[17px] font-medium leading-snug">
+      <label htmlFor={id} className="mb-3 block text-[17px] font-semibold leading-snug">
         {q.label}
         {req}
       </label>
@@ -173,8 +180,10 @@ type Status = "idle" | "sending" | "sent" | "error" | "missing" | "email" | "emp
 
 /** Picking an option answers back the way Pinpoint would: with a notification. */
 function choiceNote(v: string) {
-  if (/pin/i.test(v)) return { title: "Pin It Is", body: "Clip it on and Pinpoint listens for what matters, then tells you what to do next." };
-  if (/widget/i.test(v)) return { title: "Widget It Is", body: "Your day on your home screen, one glance away. No extra hardware." };
+  if (/^wearable pin|^1\) pin/i.test(v)) return { title: "Pin It Is", body: "Clip it on and capture reminders without reaching for your phone." };
+  if (/^phone widget|widget/i.test(v)) return { title: "Widget It Is", body: "Your reminders on your home screen, one tap away. No extra hardware." };
+  if (/^both/i.test(v)) return { title: "Best of Both", body: "Pin when your hands are full, widget when your phone’s already out." };
+  if (/^neither/i.test(v)) return { title: "Fair Enough", body: "Tell us why below. That helps us most of all." };
   return { title: "Noted", body: `You picked ${v}. Thanks for helping us decide.` };
 }
 
@@ -260,17 +269,16 @@ export function Feedback() {
           sub="Watch the two-minute explainer, then tell us which Pinpoint you’d use."
         />
 
-        <div className="relative mt-12 grid items-start gap-6 lg:grid-cols-12 lg:gap-0">
-          <div className="lg:col-span-7 lg:col-start-1 lg:row-start-1 lg:mt-16">
-            <Explainer />
-          </div>
+        <div className="mx-auto mt-12 max-w-[860px]">
+          <Explainer />
+        </div>
 
-          {/* the form floats over the video's edge */}
-          <div className="relative z-10 rounded-[26px] border border-white/[0.12] bg-[rgba(20,22,30,0.82)] p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_50px_100px_-30px_rgba(0,0,0,0.9)] backdrop-blur-2xl sm:p-8 lg:col-span-6 lg:col-start-7 lg:row-start-1 lg:-ml-10">
+        <div className="relative mx-auto mt-10 max-w-[760px]">
+          <div className="demo relative rounded-[26px] border border-white/[0.09] bg-[#14161c]/95 p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_2px_4px_rgba(0,0,0,0.3),0_50px_100px_-30px_rgba(0,0,0,0.9)] backdrop-blur sm:p-8">
             <ChoiceNote value={(() => { const q = questions.find((x) => x.type === "radio"); const v = q && answers[q.entry]; return typeof v === "string" ? v : undefined; })()} />
           {status === "sent" ? (
             <div className="p-2" role="status">
-              <Mark className="size-10 text-orange" />
+              <Mark className="size-10 text-blue-soft" />
               <p className="display mt-6 text-4xl">thank you.</p>
               <p className="mt-3 max-w-md text-white">Your answers are in, and we’ll be in touch before launch if you left your email.</p>
               <button type="button" onClick={() => setStatus("idle")} className="mt-8 text-sm text-blue-soft underline underline-offset-4">
@@ -294,11 +302,11 @@ export function Feedback() {
                 <button
                   type="submit"
                   disabled={status === "sending"}
-                  className="press rounded-full bg-orange px-8 py-4 font-medium text-bg shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_1px_2px_rgba(0,0,0,0.3),0_8px_24px_-8px_rgba(255,164,102,0.6)] transition-colors hover:bg-[#ffb680] disabled:opacity-60"
+                  className="press rounded-full bg-white px-8 py-3.5 text-[15px] font-semibold text-bg shadow-[inset_0_1px_0_rgba(255,255,255,0.5),0_1px_2px_rgba(0,0,0,0.3),0_8px_24px_-8px_rgba(255,255,255,0.35)] transition-colors hover:bg-white/90 disabled:opacity-60"
                 >
                   {status === "sending" ? "Sending…" : "Send"}
                 </button>
-                <p aria-live="polite" className="text-muted">
+                <p aria-live="polite" className="text-[14px] text-white/60">
                   {messages[status]}
                 </p>
               </div>
