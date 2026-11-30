@@ -2,7 +2,9 @@
 
 import { useState, type FormEvent } from "react";
 import form from "@/lib/form.json";
+import { DotField } from "./dot-field";
 import { Explainer } from "./explainer";
+import { Heading } from "./features";
 import { Mark } from "./mark";
 import { Wordmark } from "./wordmark";
 
@@ -56,7 +58,7 @@ function Field({ q, value, set }: { q: Q; value: string | string[] | undefined; 
     const cards = options.some((o) => o.desc);
     return (
       <fieldset>
-        <legend className="mb-4 text-xl font-medium tracking-[-0.01em]">
+        <legend className="mb-3 text-[17px] font-medium leading-snug">
           {heading}
           {req}
         </legend>
@@ -100,7 +102,7 @@ function Field({ q, value, set }: { q: Q; value: string | string[] | undefined; 
     const nums = Array.from({ length: (q.max ?? 5) - (q.min ?? 1) + 1 }, (_, i) => String((q.min ?? 1) + i));
     return (
       <fieldset>
-        <legend className="mb-4 text-xl font-medium tracking-[-0.01em]">
+        <legend className="mb-3 text-[17px] font-medium leading-snug">
           {q.label}
           {req}
         </legend>
@@ -128,7 +130,7 @@ function Field({ q, value, set }: { q: Q; value: string | string[] | undefined; 
   if (q.type === "dropdown") {
     return (
       <div>
-        <label htmlFor={id} className="mb-4 block text-xl font-medium tracking-[-0.01em]">
+        <label htmlFor={id} className="mb-3 block text-[17px] font-medium leading-snug">
           {q.label}
           {req}
         </label>
@@ -145,7 +147,7 @@ function Field({ q, value, set }: { q: Q; value: string | string[] | undefined; 
   const isEmail = /e-?mail/i.test(q.label);
   return (
     <div>
-      <label htmlFor={id} className="mb-4 block text-xl font-medium tracking-[-0.01em]">
+      <label htmlFor={id} className="mb-3 block text-[17px] font-medium leading-snug">
         {q.label}
         {req}
       </label>
@@ -210,42 +212,34 @@ export function Feedback() {
   };
 
   return (
-    <section
-      id="feedback"
-      aria-labelledby="feedback-title"
-      className="grain relative overflow-hidden bg-bg"
-    >
-      <div
-        aria-hidden
-        className="absolute inset-0 bg-[radial-gradient(60%_50%_at_15%_0%,rgba(255,164,102,0.22),transparent_70%),radial-gradient(50%_60%_at_100%_100%,rgba(46,107,255,0.25),transparent_70%)]"
-      />
-      <div className="relative mx-auto grid max-w-[1200px] gap-14 px-5 py-24 sm:px-8 sm:py-32 lg:grid-cols-12">
-        <div className="lg:col-span-5">
-          <div className="lg:sticky lg:top-28">
-            <h2 id="feedback-title" className="display trim text-[clamp(2.6rem,5.4vw,4.6rem)]">
-              Help Us Build It Right
-            </h2>
-            <p className="fluid-body mt-8 max-w-md leading-relaxed text-white">
-              Watch the two-minute explainer, then tell us which Pinpoint you’d actually use.
-            </p>
-            <div className="mt-10">
-              <Explainer />
-            </div>
-          </div>
-        </div>
+    <section id="feedback" aria-labelledby="feedback-title" className="relative overflow-hidden bg-bg pb-28 pt-24">
+      <DotField focus={{ x: 0.5, y: 0.55 }} />
+      <div className="relative mx-auto max-w-[1240px] px-5 sm:px-8">
+        <Heading
+          id="feedback-title"
+          align="center"
+          title="help us build it right"
+          sub="Watch the two-minute explainer, then tell us which Pinpoint you’d use."
+        />
 
-        <div className="lg:col-span-7">
+        <div className="relative mt-12 grid items-start gap-6 lg:grid-cols-12 lg:gap-0">
+          <div className="lg:col-span-7 lg:col-start-1 lg:row-start-1 lg:mt-16">
+            <Explainer />
+          </div>
+
+          {/* the form floats over the video's edge */}
+          <div className="relative z-10 rounded-[26px] border border-white/[0.12] bg-[rgba(20,22,30,0.82)] p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_50px_100px_-30px_rgba(0,0,0,0.9)] backdrop-blur-2xl sm:p-8 lg:col-span-6 lg:col-start-7 lg:row-start-1 lg:-ml-10">
           {status === "sent" ? (
-            <div className="rounded-3xl border border-border bg-surface p-10" role="status">
+            <div className="p-2" role="status">
               <Mark className="size-10 text-orange" />
-              <p className="mt-6 text-3xl font-medium tracking-[-0.02em]">Thank You</p>
+              <p className="display mt-6 text-4xl">thank you.</p>
               <p className="mt-3 max-w-md text-white">Your answers are in, and we’ll be in touch before launch if you left your email.</p>
               <button type="button" onClick={() => setStatus("idle")} className="mt-8 text-sm text-blue-soft underline underline-offset-4">
                 Send another response
               </button>
             </div>
           ) : (
-            <form onSubmit={onSubmit} noValidate className="space-y-12">
+            <form onSubmit={onSubmit} noValidate className="space-y-8">
               {questions.map((q) => (
                 <Field
                   key={q.entry}
@@ -271,6 +265,7 @@ export function Feedback() {
               </div>
             </form>
           )}
+          </div>
         </div>
       </div>
     </section>
