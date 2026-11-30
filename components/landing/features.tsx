@@ -58,7 +58,7 @@ function Note({ title, body, time = "now", icon, accent, children }: { title: st
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between gap-3">
             <p className="truncate text-[15px] font-semibold text-white">{title}</p>
-            <span className="shrink-0 font-pixel text-[12px] text-white/55">{time}</span>
+            <span className="shrink-0 text-[12px] text-white/55">{time}</span>
           </div>
           <p className="text-[14px] leading-snug text-white/85">{body}</p>
         </div>
@@ -99,17 +99,35 @@ export function Heading({ id, title, sub, align }: { id: string; title: string; 
 
 /* ---------- 1. always know where to be ---------- */
 
-const HOUR = 70; // px per hour on the day grid
 const DAY_START = 12;
-const at = (h: number) => (h - DAY_START) * HOUR;
+const DAY_END = 17.25;
+const pct = (h: number) => ((h - DAY_START) / (DAY_END - DAY_START)) * 100;
 
-type Block = { title: string; where: string; file: BrandFile | null; from: number; to: number; col?: 0 | 1; tone: string };
-const blocks: Block[] = [
-  { title: "Lunch with Sam", where: "Corner Café", file: "google-calendar", from: 12, to: 12.75, tone: "bg-[#34a853]/20 border-[#34a853]/60" },
-  { title: "Design Review", where: "Studio 3", file: "microsoft-outlook", from: 13, to: 14, tone: "bg-[#0a64d8]/25 border-[#2f7cf5]/70" },
-  { title: "Budget Review", where: "Hudson 204", file: "google-calendar", from: 14.5, to: 15.25, tone: "bg-[#34a853]/20 border-[#34a853]/60" },
-  { title: "1:1 with Dana", where: "Teams call", file: "microsoft-teams", from: 15.5, to: 16.25, col: 0, tone: "bg-[#5b5fc7]/25 border-[#7b7fe0]/70" },
-  { title: "Dentist", where: "Dr. Lee, Main St", file: null, from: 15.75, to: 16.75, col: 1, tone: "bg-white/[0.07] border-white/25" },
+type Block = { title: string; where: string; from: number; to: number; tone: string; clash?: boolean };
+const lanes: { name: string; file: BrandFile | null; blocks: Block[] }[] = [
+  {
+    name: "Google",
+    file: "google-calendar",
+    blocks: [
+      { title: "Lunch with Sam", where: "Corner Café", from: 12, to: 13, tone: "bg-[#34a853]/20 border-[#34a853]/60" },
+      { title: "Budget Review", where: "Hudson 204", from: 14.5, to: 15.25, tone: "bg-[#34a853]/20 border-[#34a853]/60" },
+    ],
+  },
+  {
+    name: "Outlook",
+    file: "microsoft-outlook",
+    blocks: [{ title: "Design Review", where: "Studio 3", from: 13, to: 14, tone: "bg-[#0a64d8]/25 border-[#2f7cf5]/70" }],
+  },
+  {
+    name: "Teams",
+    file: "microsoft-teams",
+    blocks: [{ title: "1:1 with Dana", where: "Teams call", from: 15.5, to: 16.25, tone: "bg-[#5b5fc7]/25 border-[#7b7fe0]/70", clash: true }],
+  },
+  {
+    name: "Personal",
+    file: null,
+    blocks: [{ title: "Dentist", where: "Dr. Lee, Main St", from: 15.75, to: 16.75, tone: "bg-white/[0.07] border-white/25", clash: true }],
+  },
 ];
 
 function ScheduleDemo() {
@@ -120,101 +138,108 @@ function ScheduleDemo() {
   const moved = step >= 6;
 
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className="relative pb-24 lg:pb-16">
       <div className={`${card} p-5 sm:p-7`}>
-        <div className="flex items-end justify-between border-b border-white/[0.07] pb-4">
-          <div>
-            <p className="text-2xl font-medium tracking-[-0.02em]">Today</p>
-            <p className="font-pixel text-[13px] text-white/55">Monday, November 16</p>
-          </div>
-          <div className="flex -space-x-1.5">
-            {(["microsoft-outlook", "google-calendar", "microsoft-teams"] as const).map((f) => (
-              <span key={f} className="rounded-[10px] ring-2 ring-[#14161c]">
-                <AppIcon file={f} size="size-8" />
-              </span>
-            ))}
-          </div>
+        <div className="flex items-center justify-between gap-4 border-b border-white/[0.07] pb-4">
+          <p className="flex flex-wrap items-baseline gap-x-3">
+            <span className="text-2xl font-medium tracking-[-0.02em]">Today,</span>
+            <span className="text-[15px] text-white/60">Monday, November 16</span>
+          </p>
+          <span className="hidden text-[13px] text-white/45 sm:inline">4 calendars</span>
         </div>
 
-        <div className="relative mt-4" style={{ height: at(17) + 8 }}>
-          {[12, 13, 14, 15, 16, 17].map((h) => (
-            <div key={h} className="absolute inset-x-0 flex items-center gap-3" style={{ top: at(h) - 8 }}>
-              <span className="w-12 text-right font-pixel text-[12px] tabular-nums text-white/45">{h > 12 ? h - 12 : 12} PM</span>
-              <span className="h-px flex-1 bg-white/[0.06]" />
+        {/* time runs left to right; one row per calendar */}
+        <div className="-mx-5 overflow-x-auto px-5 sm:mx-0 sm:px-0" style={{ maskImage: "linear-gradient(90deg, #000 92%, transparent)" }}>
+          <div className="relative min-w-[760px] pt-3">
+            <div className="ml-[148px] relative h-6">
+              {[12, 13, 14, 15, 16, 17].map((h) => (
+                <span key={h} className="absolute -translate-x-1/2 text-[12px] tabular-nums text-white/45" style={{ left: `${pct(h)}%` }}>
+                  {h > 12 ? h - 12 : 12} PM
+                </span>
+              ))}
             </div>
-          ))}
-          <div className="absolute inset-y-0 left-[3.75rem] right-0">
-            {blocks.map((b) => {
-              const isDana = b.title === "1:1 with Dana";
-              const hot = clash && b.col !== undefined;
-              return (
-                <motion.div
-                  key={b.title}
-                  initial={false}
-                  animate={isDana && moved ? { opacity: 0, x: 40, scale: 0.96 } : { opacity: 1, x: 0, scale: 1 }}
-                  transition={{ duration: 0.45, ease: easeInOut }}
-                  className={`absolute flex gap-2.5 overflow-hidden rounded-[10px] border px-3 py-2 ${b.tone} ${
-                    hot ? "!border-[#ff6f7d] shadow-[0_0_0_3px_rgba(255,111,125,0.25)]" : ""
-                  } transition-[border-color,box-shadow] duration-300`}
-                  style={{
-                    top: at(b.from) + 1,
-                    height: at(b.to) - at(b.from) - 3,
-                    left: b.col === 1 ? "50%" : 0,
-                    right: b.col === 0 ? "calc(50% + 4px)" : 0,
-                  }}
-                >
-                  {b.file ? <AppIcon file={b.file} size="size-6" /> : <span className="size-6 shrink-0 rounded-[7px] bg-white/15" />}
-                  <div className="min-w-0 leading-tight">
-                    <p className="truncate text-[14px] font-medium">{b.title}</p>
-                    <p className="truncate text-[12px] text-white/60">{b.where}</p>
+            <div className="relative">
+              {lanes.map((lane) => (
+                <div key={lane.name} className="flex items-center gap-3 border-t border-white/[0.05] py-2">
+                  <span className="flex w-[136px] shrink-0 items-center gap-2.5 text-[14px] text-white/70">
+                    {lane.file ? (
+                      <AppIcon file={lane.file} size="size-7" />
+                    ) : (
+                      <span className="grid size-7 place-items-center rounded-[9px] bg-white/10 text-[12px]">P</span>
+                    )}
+                    {lane.name}
+                  </span>
+                  <div className="relative h-[52px] flex-1">
+                    {[13, 14, 15, 16, 17].map((h) => (
+                      <span key={h} aria-hidden className="absolute inset-y-0 w-px bg-white/[0.05]" style={{ left: `${pct(h)}%` }} />
+                    ))}
+                    {lane.blocks.map((b) => {
+                      const isDana = b.title === "1:1 with Dana";
+                      const hot = clash && b.clash;
+                      return (
+                        <motion.div
+                          key={b.title}
+                          initial={false}
+                          animate={isDana && moved ? { opacity: 0, y: 14, scale: 0.96 } : { opacity: 1, y: 0, scale: 1 }}
+                          transition={{ duration: 0.45, ease: easeInOut }}
+                          className={`absolute inset-y-0 flex items-center overflow-hidden rounded-[10px] border px-3 transition-[border-color,box-shadow] duration-300 ${b.tone} ${
+                            hot ? "!border-[#ff6f7d] shadow-[0_0_0_3px_rgba(255,111,125,0.25)]" : ""
+                          }`}
+                          style={{ left: `${pct(b.from)}%`, width: `calc(${pct(b.to) - pct(b.from)}% - 4px)` }}
+                        >
+                          <div className="min-w-0 leading-tight">
+                            <p className="truncate text-[14px] font-medium">{b.title}</p>
+                            <p className="truncate text-[12px] text-white/60">{b.where}</p>
+                          </div>
+                        </motion.div>
+                      );
+                    })}
+                    {lane.name === "Teams" && (
+                      <AnimatePresence>
+                        {moved && (
+                          <motion.div
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1, transition: { duration: 0.3, delay: 0.25 } }}
+                            className="absolute inset-y-0 flex items-center rounded-[10px] border border-dashed border-white/25 px-3 text-[12px] leading-tight text-white/60"
+                            style={{ left: `${pct(15.5)}%`, width: `calc(${pct(16.25) - pct(15.5)}% - 4px)` }}
+                          >
+                            Moved to Tue
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    )}
                   </div>
-                </motion.div>
-              );
-            })}
-            {/* where Dana's 1:1 used to be */}
-            <AnimatePresence>
-              {moved && (
+                </div>
+              ))}
+              {/* now line */}
+              <div className="pointer-events-none absolute inset-y-0 left-[148px] right-0">
                 <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1, transition: { duration: 0.3, delay: 0.25 } }}
-                  className="absolute flex items-center rounded-[10px] border border-dashed border-white/25 px-3 font-pixel text-[13px] text-white/60"
-                  style={{ top: at(15.5) + 1, height: at(16.25) - at(15.5) - 3, left: 0, right: "calc(50% + 4px)" }}
+                  className="absolute -top-1 bottom-0 z-10 w-0.5 bg-orange"
+                  initial={false}
+                  animate={{ left: `${pct(now)}%` }}
+                  transition={{ duration: 0.9, ease: easeInOut }}
                 >
-                  Moved to Tue, 3:30
+                  <span className="absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-orange px-2 py-0.5 text-[12px] tabular-nums text-bg">
+                    {step >= 1 ? "2:18 PM" : "1:52 PM"}
+                  </span>
                 </motion.div>
-              )}
-            </AnimatePresence>
-            {/* now line */}
-            <motion.div
-              className="absolute inset-x-0 z-10 h-0.5 bg-orange"
-              initial={false}
-              animate={{ top: at(now) }}
-              transition={{ duration: 0.9, ease: easeInOut }}
-            >
-              <span className="absolute -left-1 -top-[3px] size-2 rounded-full bg-orange" />
-              <span className="absolute -top-2.5 right-0 rounded-full bg-orange px-2 py-0.5 font-pixel text-[12px] tabular-nums text-bg">
-                {step >= 1 ? "2:18 PM" : "1:52 PM"}
-              </span>
-            </motion.div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* overlays hang off the card's left edge, next to the rows they're about */}
-      <div className="pointer-events-none absolute left-2 top-28 z-20 sm:left-4 lg:-left-[300px] lg:top-[118px]">
+      {/* alerts hang off the card's bottom edge, under the events they're about */}
+      <div className="pointer-events-none absolute bottom-0 left-2 z-20 sm:left-6 lg:left-[30%]">
         <AnimatePresence>
           {step >= 2 && step < 4 && (
             <motion.div key="leave" {...pop}>
-              <Note
-                accent
-                title="Leave by 2:18"
-                body="Budget review moved to Hudson 204, a 12 min walk. You’ll arrive at 2:30 on the dot."
-              />
+              <Note accent title="Leave by 2:18" body="Budget review moved to Hudson 204, a 12 min walk. You’ll arrive at 2:30 on the dot." />
             </motion.div>
           )}
         </AnimatePresence>
       </div>
-      <div className="pointer-events-none absolute left-2 top-[300px] z-20 sm:left-4 lg:-left-[300px] lg:top-[318px]">
+      <div className="pointer-events-none absolute bottom-0 right-2 z-20 sm:right-6 lg:right-[4%]">
         <AnimatePresence>
           {step >= 4 && step < 7 && (
             <motion.div key="clash" {...pop}>
@@ -223,7 +248,7 @@ function ScheduleDemo() {
                   <motion.span
                     animate={step === 5 ? { scale: 0.97 } : { scale: 1 }}
                     transition={{ duration: 0.12 }}
-                    className={`rounded-xl py-2 text-center text-[14px] font-semibold transition-colors ${step >= 5 ? "bg-white text-bg" : "bg-white/90 text-bg"}`}
+                    className="rounded-xl bg-white py-2 text-center text-[14px] font-semibold text-bg"
                   >
                     Move to Tue
                   </motion.span>
@@ -234,11 +259,7 @@ function ScheduleDemo() {
           )}
           {step >= 7 && (
             <motion.div key="done" {...pop}>
-              <Note
-                icon={<AppIcon file="microsoft-teams" />}
-                title="Dana Accepted"
-                body="1:1 with Dana is now Tuesday at 3:30. Your afternoon is clear after the budget review."
-              />
+              <Note icon={<AppIcon file="microsoft-teams" />} title="Dana Accepted" body="1:1 with Dana is now Tuesday at 3:30. Your afternoon is clear after the budget review." />
             </motion.div>
           )}
         </AnimatePresence>
@@ -282,7 +303,7 @@ function AskDemo() {
         <div className="flex items-center gap-2.5 border-b border-white/[0.07] pb-4">
           <Mark className="size-5 text-white" />
           <span className="font-logo text-[17px] font-semibold tracking-[-0.02em]">pinpoint</span>
-          <span className="ml-auto font-pixel text-[13px] text-white/45">Ask</span>
+          <span className="ml-auto text-[13px] text-white/45">Ask</span>
         </div>
 
         <div className="flex-1 space-y-5 py-6">
@@ -337,7 +358,7 @@ function AskDemo() {
                 <PinIcon size="size-8" />
                 <div className="min-w-0">
                   <p className="text-[14px] font-semibold">Heard by Pinpoint</p>
-                  <p className="font-pixel text-[12px] text-white/55">Design Review, today at 1:12 PM</p>
+                  <p className="text-[12px] text-white/55">Design Review, today at 1:12 PM</p>
                 </div>
               </div>
               <div className="mt-3 flex h-8 items-center justify-between">
@@ -423,7 +444,7 @@ function PrivacyDemo() {
       <div className={`${card} grid gap-6 p-5 sm:p-7 md:grid-cols-[1fr_1.1fr] md:gap-8`}>
         <div>
           <p className="text-[17px] font-medium">Where Pinpoint Thinks</p>
-          <p className="font-pixel text-[13px] text-white/50">Recordings never leave your phone.</p>
+          <p className="text-[13px] text-white/50">Recordings never leave your phone.</p>
           <LayoutGroup id="models">
             <ul className="mt-4 space-y-1">
               {models.map((m) => {
@@ -453,7 +474,7 @@ function PrivacyDemo() {
         </div>
         <div>
           <p className="text-[17px] font-medium">Your Rules</p>
-          <p className="font-pixel text-[13px] text-white/50">Change them any time.</p>
+          <p className="text-[13px] text-white/50">Change them any time.</p>
           <ul className="mt-4 divide-y divide-white/[0.06]">
             {rules.map((r) => (
               <li key={r.t} className="flex items-center justify-between gap-4 py-3 text-[15px]">
@@ -516,8 +537,8 @@ export function Features() {
   return (
     <>
       <section id="where" aria-labelledby="where-title" className="relative overflow-hidden bg-bg pb-28 pt-16 lg:pb-32">
-        <Texture kind="grid" at="72% 58%" />
-        <div aria-hidden className="absolute inset-0 bg-[radial-gradient(45%_50%_at_75%_60%,rgba(46,107,255,0.16),transparent_70%)]" />
+        <Texture kind="hatch" at="50% 62%" />
+        <div aria-hidden className="absolute inset-0 bg-[radial-gradient(50%_45%_at_50%_62%,rgba(46,107,255,0.16),transparent_70%)]" />
         <div className="relative mx-auto max-w-[1240px] px-5 sm:px-8">
           <Heading
             id="where-title"
@@ -525,17 +546,15 @@ export function Features() {
             title="always know where to be"
             sub="Every calendar on one timeline, with a heads-up before plans collide."
           />
-          <div className="mt-10 lg:-mt-6 lg:ml-auto lg:w-[640px]">
+          <div className="mt-10">
             <ScheduleDemo />
           </div>
         </div>
       </section>
 
-      <section id="ask" aria-labelledby="ask-title" className="relative overflow-hidden bg-[#0b1024] pb-28 pt-28 lg:pb-32">
-        <Texture kind="grid" at="30% 60%" />
+      <section id="ask" aria-labelledby="ask-title" className="relative overflow-hidden bg-navy pb-28 pt-28 lg:pb-32">
+        <Texture kind="hatch" at="30% 60%" />
         <div aria-hidden className="absolute inset-0 bg-[radial-gradient(45%_50%_at_25%_60%,rgba(255,164,102,0.12),transparent_70%)]" />
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-bg to-transparent" />
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-bg to-transparent" />
         <div className="relative mx-auto max-w-[1240px] px-5 sm:px-8">
           <Heading
             id="ask-title"
@@ -550,7 +569,7 @@ export function Features() {
       </section>
 
       <section id="privacy" aria-labelledby="privacy-title" className="relative overflow-hidden bg-bg pb-32 pt-28">
-        <Texture kind="grid" at="50% 64%" />
+        <Texture kind="hatch" at="50% 64%" />
         <div aria-hidden className="absolute inset-0 bg-[radial-gradient(40%_45%_at_50%_64%,rgba(46,107,255,0.14),transparent_70%)]" />
         <div className="relative mx-auto max-w-[1240px] px-5 sm:px-8">
           <Heading
