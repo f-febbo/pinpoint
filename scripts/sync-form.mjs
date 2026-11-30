@@ -3,7 +3,7 @@
 // Runs before every build. If Google can't be reached, the last snapshot is kept.
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 
-const FORM_ID = "1FAIpQLSeni26wBYlJGdsxWMLh6cwWdDXvkLZIpITwMVN0zH_wAnedgg";
+const FORM_ID = "1FAIpQLSeH27tVvFn0uB9pBI8cTEBwxO6e177BDefqLMYEhuQ4RKujmA";
 const OUT = new URL("../lib/form.json", import.meta.url);
 
 // Google Forms item types

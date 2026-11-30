@@ -1,28 +1,40 @@
 {
-  "id": "1FAIpQLSeni26wBYlJGdsxWMLh6cwWdDXvkLZIpITwMVN0zH_wAnedgg",
-  "title": "PinPoint Survey",
+  "id": "1FAIpQLSeH27tVvFn0uB9pBI8cTEBwxO6e177BDefqLMYEhuQ4RKujmA",
+  "title": "PinPoint – Customer Feedback Survey",
   "pageHistory": "0",
   "questions": [
     {
-      "entry": "entry.166704553",
+      "entry": "entry.1479892755",
       "type": "radio",
-      "label": "Please choose an option that appeals to you more:\n1) a decorative pin that records your day to day activities and routine\n2) a software extension like a phone widget where you can quickly record and see your routine",
-      "required": false,
+      "label": "Which productivity tool would you prefer?",
+      "required": true,
       "options": [
-        "1) Pin",
-        "2) Widget"
+        "Wearable pin – capture reminders without taking out your phone, synced to an app",
+        "Phone widget – capture reminders directly on your phone, synced to an app",
+        "Both equally",
+        "Neither"
       ]
     },
     {
-      "entry": "entry.2000368682",
-      "type": "paragraph",
-      "label": "Any comments?",
-      "required": false
+      "entry": "entry.970717084",
+      "type": "scale",
+      "label": "How useful would a wearable reminder pin be in your daily life? (1 being super useful and 5 being not useful)",
+      "required": true,
+      "min": 1,
+      "max": 5,
+      "minLabel": "",
+      "maxLabel": ""
     },
     {
-      "entry": "entry.1470161517",
+      "entry": "entry.966837761",
+      "type": "paragraph",
+      "label": "What is your main reason for your preference, or any other feedback?",
+      "required": true
+    },
+    {
+      "entry": "entry.190714565",
       "type": "text",
-      "label": "Please enter your email if you would like to receive further information and receive a 25% off coupon when we launch.",
+      "label": "If you would like to receive product updates and a 25% discount if PinPoint launches, please enter your email address below.",
       "required": false
     }
   ]
