@@ -49,7 +49,7 @@ function PinIcon({ size = "size-9" }: { size?: string }) {
 function Note({ title, body, time = "now", icon, accent, children }: { title: string; body: ReactNode; time?: string; icon?: ReactNode; accent?: boolean; children?: ReactNode }) {
   return (
     <div
-      className={`w-[340px] max-w-[calc(100vw-2.5rem)] rounded-[22px] border bg-[rgba(34,38,52,0.78)] p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_24px_60px_-12px_rgba(0,0,0,0.85)] backdrop-blur-2xl backdrop-saturate-150 ${
+      className={`demo w-[340px] max-w-[calc(100vw-2.5rem)] rounded-[22px] border bg-[rgba(34,38,52,0.78)] p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_24px_60px_-12px_rgba(0,0,0,0.85)] backdrop-blur-2xl backdrop-saturate-150 ${
         accent ? "border-orange/40" : "border-white/[0.14]"
       }`}
     >
@@ -58,7 +58,7 @@ function Note({ title, body, time = "now", icon, accent, children }: { title: st
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between gap-3">
             <p className="truncate text-[15px] font-semibold text-white">{title}</p>
-            <span className="shrink-0 text-[12px] text-white/55">{time}</span>
+            <span className="shrink-0 font-pixel text-[12px] text-white/55">{time}</span>
           </div>
           <p className="text-[14px] leading-snug text-white/85">{body}</p>
         </div>
@@ -69,7 +69,7 @@ function Note({ title, body, time = "now", icon, accent, children }: { title: st
 }
 
 const card =
-  "relative rounded-[26px] border border-white/[0.09] bg-[#14161c]/95 shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_2px_4px_rgba(0,0,0,0.3),0_50px_100px_-30px_rgba(0,0,0,0.9)] backdrop-blur";
+  "demo relative rounded-[26px] border border-white/[0.09] bg-[#14161c]/95 shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_2px_4px_rgba(0,0,0,0.3),0_50px_100px_-30px_rgba(0,0,0,0.9)] backdrop-blur";
 
 const pop = {
   initial: { opacity: 0, scale: 0.95, y: -8 },
@@ -125,7 +125,7 @@ function ScheduleDemo() {
         <div className="flex items-end justify-between border-b border-white/[0.07] pb-4">
           <div>
             <p className="text-2xl font-medium tracking-[-0.02em]">Today</p>
-            <p className="text-[14px] text-white/55">Monday, November 16</p>
+            <p className="font-pixel text-[13px] text-white/55">Monday, November 16</p>
           </div>
           <div className="flex -space-x-1.5">
             {(["microsoft-outlook", "google-calendar", "microsoft-teams"] as const).map((f) => (
@@ -139,7 +139,7 @@ function ScheduleDemo() {
         <div className="relative mt-4" style={{ height: at(17) + 8 }}>
           {[12, 13, 14, 15, 16, 17].map((h) => (
             <div key={h} className="absolute inset-x-0 flex items-center gap-3" style={{ top: at(h) - 8 }}>
-              <span className="w-12 text-right text-[12px] tabular-nums text-white/40">{h > 12 ? h - 12 : 12} PM</span>
+              <span className="w-12 text-right font-pixel text-[12px] tabular-nums text-white/45">{h > 12 ? h - 12 : 12} PM</span>
               <span className="h-px flex-1 bg-white/[0.06]" />
             </div>
           ))}
@@ -177,7 +177,7 @@ function ScheduleDemo() {
                 <motion.div
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1, transition: { duration: 0.3, delay: 0.25 } }}
-                  className="absolute flex items-center rounded-[10px] border border-dashed border-white/25 px-3 text-[13px] text-white/60"
+                  className="absolute flex items-center rounded-[10px] border border-dashed border-white/25 px-3 font-pixel text-[13px] text-white/60"
                   style={{ top: at(15.5) + 1, height: at(16.25) - at(15.5) - 3, left: 0, right: "calc(50% + 4px)" }}
                 >
                   Moved to Tue, 3:30
@@ -192,7 +192,7 @@ function ScheduleDemo() {
               transition={{ duration: 0.9, ease: easeInOut }}
             >
               <span className="absolute -left-1 -top-[3px] size-2 rounded-full bg-orange" />
-              <span className="absolute -top-2.5 right-0 rounded-full bg-orange px-2 py-0.5 text-[11px] font-semibold tabular-nums text-bg">
+              <span className="absolute -top-2.5 right-0 rounded-full bg-orange px-2 py-0.5 font-pixel text-[12px] tabular-nums text-bg">
                 {step >= 1 ? "2:18 PM" : "1:52 PM"}
               </span>
             </motion.div>
@@ -282,7 +282,7 @@ function AskDemo() {
         <div className="flex items-center gap-2.5 border-b border-white/[0.07] pb-4">
           <Mark className="size-5 text-white" />
           <span className="font-logo text-[17px] font-semibold tracking-[-0.02em]">pinpoint</span>
-          <span className="ml-auto text-[13px] text-white/45">Ask</span>
+          <span className="ml-auto font-pixel text-[13px] text-white/45">Ask</span>
         </div>
 
         <div className="flex-1 space-y-5 py-6">
@@ -337,7 +337,7 @@ function AskDemo() {
                 <PinIcon size="size-8" />
                 <div className="min-w-0">
                   <p className="text-[14px] font-semibold">Heard by Pinpoint</p>
-                  <p className="text-[12px] text-white/55">Design Review, today at 1:12 PM</p>
+                  <p className="font-pixel text-[12px] text-white/55">Design Review, today at 1:12 PM</p>
                 </div>
               </div>
               <div className="mt-3 flex h-8 items-center justify-between">
@@ -423,7 +423,7 @@ function PrivacyDemo() {
       <div className={`${card} grid gap-6 p-5 sm:p-7 md:grid-cols-[1fr_1.1fr] md:gap-8`}>
         <div>
           <p className="text-[17px] font-medium">Where Pinpoint Thinks</p>
-          <p className="text-[13px] text-white/50">Recordings never leave your phone.</p>
+          <p className="font-pixel text-[13px] text-white/50">Recordings never leave your phone.</p>
           <LayoutGroup id="models">
             <ul className="mt-4 space-y-1">
               {models.map((m) => {
@@ -453,7 +453,7 @@ function PrivacyDemo() {
         </div>
         <div>
           <p className="text-[17px] font-medium">Your Rules</p>
-          <p className="text-[13px] text-white/50">Change them any time.</p>
+          <p className="font-pixel text-[13px] text-white/50">Change them any time.</p>
           <ul className="mt-4 divide-y divide-white/[0.06]">
             {rules.map((r) => (
               <li key={r.t} className="flex items-center justify-between gap-4 py-3 text-[15px]">
