@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatePresence, motion } from "motion/react";
 import { useState, type FormEvent } from "react";
 import form from "@/lib/form.json";
 import { DotField } from "./dot-field";
@@ -171,6 +172,45 @@ function Field({ q, value, set }: { q: Q; value: string | string[] | undefined; 
 
 type Status = "idle" | "sending" | "sent" | "error" | "missing" | "email" | "empty";
 
+/** Picking an option answers back the way Pinpoint would: with a notification. */
+function choiceNote(v: string) {
+  if (/pin/i.test(v)) return { title: "Pin It Is", body: "Clip it on and Pinpoint listens for what matters, then tells you what to do next." };
+  if (/widget/i.test(v)) return { title: "Widget It Is", body: "Your day on your home screen, one glance away. No extra hardware." };
+  return { title: "Noted", body: `You picked ${v}. Thanks for helping us decide.` };
+}
+
+function ChoiceNote({ value }: { value?: string }) {
+  const n = value ? choiceNote(value) : null;
+  return (
+    <div className="pointer-events-none absolute -top-14 right-4 z-20 sm:right-8 lg:-right-6 lg:-top-12" aria-live="polite">
+      <AnimatePresence mode="popLayout">
+        {n && (
+          <motion.div
+            key={value}
+            initial={{ opacity: 0, scale: 0.95, y: -10 }}
+            animate={{ opacity: 1, scale: 1, y: 0, transition: { duration: 0.35, ease: [0.23, 1, 0.32, 1] } }}
+            exit={{ opacity: 0, scale: 0.97, y: -6, transition: { duration: 0.2 } }}
+            className="w-[340px] max-w-[calc(100vw-2.5rem)] rounded-[22px] border border-white/[0.14] bg-[rgba(34,38,52,0.85)] p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_24px_60px_-12px_rgba(0,0,0,0.85)] backdrop-blur-2xl"
+          >
+            <div className="flex items-start gap-3">
+              <span className="grid size-9 shrink-0 place-items-center rounded-[9px] bg-bg shadow-[0_0_0_1px_rgba(255,255,255,0.14)]">
+                <Mark className="size-5 text-white" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-baseline justify-between gap-3">
+                  <p className="text-[15px] font-semibold text-white">{n.title}</p>
+                  <span className="text-[12px] text-white/55">now</span>
+                </div>
+                <p className="text-[14px] leading-snug text-white/85">{n.body}</p>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
 export function Feedback() {
   const [answers, setAnswers] = useState<Record<string, string | string[]>>({});
   const [status, setStatus] = useState<Status>("idle");
@@ -229,6 +269,7 @@ export function Feedback() {
 
           {/* the form floats over the video's edge */}
           <div className="relative z-10 rounded-[26px] border border-white/[0.12] bg-[rgba(20,22,30,0.82)] p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_50px_100px_-30px_rgba(0,0,0,0.9)] backdrop-blur-2xl sm:p-8 lg:col-span-6 lg:col-start-7 lg:row-start-1 lg:-ml-10">
+            <ChoiceNote value={(() => { const q = questions.find((x) => x.type === "radio"); const v = q && answers[q.entry]; return typeof v === "string" ? v : undefined; })()} />
           {status === "sent" ? (
             <div className="p-2" role="status">
               <Mark className="size-10 text-orange" />
