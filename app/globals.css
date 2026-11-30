@@ -235,3 +235,15 @@ body {
 .cv-still.cv-in { transform: translate(calc(-50% - 370px), -50%); }
 .cv-still.cv-out { transform: translate(calc(-50% + 370px), -50%); }
 .cv-still.cv-dot-in, .cv-still.cv-dot-out { display: none; }
+
+/* the holiday gift pops out toward the bottom left, wiggles, and settles back */
+@keyframes gift-nudge {
+  0% { transform: translate(0, 0) scale(1) rotate(0); animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
+  22% { transform: translate(-7px, 7px) scale(1.55) rotate(-8deg); }
+  30% { transform: translate(-7px, 7px) scale(1.55) rotate(12deg); }
+  38% { transform: translate(-7px, 7px) scale(1.55) rotate(-10deg); }
+  46% { transform: translate(-7px, 7px) scale(1.55) rotate(8deg); }
+  54% { transform: translate(-7px, 7px) scale(1.55) rotate(-4deg); animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1); }
+  80%, 100% { transform: translate(0, 0) scale(1) rotate(0); }
+}
+.gift-nudge { animation: gift-nudge 1.3s both; transform-origin: center; }

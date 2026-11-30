@@ -31,16 +31,31 @@ function SantaHat() {
 /** The holiday surprise toggle: a little pixel gift. */
 function Surprise() {
   const on = useFestive();
+  // nudge until someone finds it: pop toward the bottom left, wiggle, settle back
+  const [found, setFound] = useState(false);
+  const [nudge, setNudge] = useState(0);
+  useEffect(() => {
+    if (found || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const first = setTimeout(() => setNudge((n) => n + 1), 1800);
+    const id = setInterval(() => setNudge((n) => n + 1), 9000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(id);
+    };
+  }, [found]);
   return (
     <button
       type="button"
-      onClick={festive.toggle}
+      onClick={() => {
+        setFound(true);
+        festive.toggle();
+      }}
       aria-pressed={on}
       aria-label={on ? "Turn off the holiday surprise" : "Holiday surprise"}
       title="Surprise"
       className="press relative grid size-9 place-items-center rounded-full text-white transition-opacity hover:opacity-70"
     >
-      <svg viewBox="0 0 16 16" className="size-[18px]" aria-hidden shapeRendering="crispEdges">
+      <svg key={nudge} viewBox="0 0 16 16" className={`size-[18px] ${nudge > 0 && !found ? "gift-nudge" : ""}`} aria-hidden shapeRendering="crispEdges">
         <path d="M2 7h12v8H2z" fill={on ? "#e0303b" : "currentColor"} />
         <path d="M1 5h14v3H1z" fill={on ? "#f4f4f6" : "currentColor"} opacity={on ? 1 : 0.85} />
         <path d="M7 5h2v10H7z" fill={on ? "#4cd58a" : "#05060d"} />
