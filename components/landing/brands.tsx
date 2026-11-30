@@ -11,7 +11,7 @@ export const integrations = [
   { file: "google-drive", name: "Google Drive" },
 ] as const;
 
-export type BrandFile = (typeof integrations)[number]["file"] | "claude" | "openai" | "gemini" | "muse";
+export type BrandFile = (typeof integrations)[number]["file"] | "claude" | "openai" | "gemini" | "muse" | "google-maps";
 
 const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 

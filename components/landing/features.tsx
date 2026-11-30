@@ -98,147 +98,211 @@ export function Heading({ id, title, sub, align }: { id: string; title: string; 
 
 /* ---------- 1. always know where to be ---------- */
 
-const DAY_START = 12;
-const DAY_END = 17.25;
-const pct = (h: number) => ((h - DAY_START) / (DAY_END - DAY_START)) * 100;
+/** An iCloud-style personal calendar icon: red header, day number. */
+function CalendarIcon({ size = "size-8" }: { size?: string }) {
+  return (
+    <span className={`grid ${size} shrink-0 place-items-center rounded-[9px] bg-[linear-gradient(180deg,#2a2f3d,#1a1d27)] shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_0_0_1px_rgba(255,255,255,0.08)]`}>
+      <svg viewBox="0 0 24 24" className="size-[70%]" aria-hidden>
+        <rect x="3" y="3.5" width="18" height="17.5" rx="3.5" fill="#fff" />
+        <path d="M3 7a3.5 3.5 0 013.5-3.5h11A3.5 3.5 0 0121 7v1.5H3z" fill="#ff3b30" />
+        <text x="12" y="18.2" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#1c1c1e" fontFamily="var(--font-sans)">16</text>
+      </svg>
+    </span>
+  );
+}
 
-type Block = { title: string; where: string; from: number; to: number; tone: string; clash?: boolean };
-const lanes: { name: string; file: BrandFile | null; blocks: Block[] }[] = [
-  {
-    name: "Google",
-    file: "google-calendar",
-    blocks: [
-      { title: "Lunch with Sam", where: "Corner Café", from: 12, to: 13, tone: "bg-[#34a853]/20 border-[#34a853]/60" },
-      { title: "Budget Review", where: "Hudson 204", from: 14.5, to: 15.25, tone: "bg-[#34a853]/20 border-[#34a853]/60" },
-    ],
-  },
-  {
-    name: "Outlook",
-    file: "microsoft-outlook",
-    blocks: [{ title: "Design Review", where: "Studio 3", from: 13, to: 14, tone: "bg-[#0a64d8]/25 border-[#2f7cf5]/70" }],
-  },
-  {
-    name: "Teams",
-    file: "microsoft-teams",
-    blocks: [{ title: "1:1 with Dana", where: "Teams call", from: 15.5, to: 16.25, tone: "bg-[#5b5fc7]/25 border-[#7b7fe0]/70", clash: true }],
-  },
-  {
-    name: "Personal",
-    file: null,
-    blocks: [{ title: "Dentist", where: "Dr. Lee, Main St", from: 15.75, to: 16.75, tone: "bg-white/[0.07] border-white/25", clash: true }],
-  },
+function Pin() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+      <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0113 0c0 5.4-6.5 11-6.5 11z" />
+      <circle cx="12" cy="10" r="2.3" />
+    </svg>
+  );
+}
+
+function Faces({ names }: { names: string[] }) {
+  const tint = ["bg-[#b9a7f5]/25 text-[#cfc2ff]", "bg-[#86d4b0]/25 text-[#a8e8c8]", "bg-[#8ab4f8]/25 text-[#b5cffb]"];
+  return (
+    <span className="flex -space-x-1.5">
+      {names.map((n, i) => (
+        <span key={n} className={`grid size-6 place-items-center rounded-full text-[10px] font-semibold ring-2 ring-[#181b23] ${tint[i % 3]}`}>
+          {n}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+type Event = {
+  id: string;
+  time: string;
+  title: string;
+  place: string;
+  detail: string;
+  source: BrandFile | "personal";
+  people?: string[];
+};
+const events: Event[] = [
+  { id: "lunch", time: "12:00 – 1:00 PM", title: "Lunch with Sam", place: "Corner Café, 5th Ave", detail: "Table for two by the window", source: "google-calendar", people: ["S"] },
+  { id: "design", time: "1:00 – 2:00 PM", title: "Design Review", place: "Studio 3, 2nd floor", detail: "Onboarding flow, v4 in Figma", source: "microsoft-outlook", people: ["P", "S", "O"] },
+  { id: "budget", time: "2:30 – 3:15 PM", title: "Budget Review", place: "Hudson 204", detail: "Bring the Q1 budget doc", source: "google-calendar", people: ["P", "S"] },
+  { id: "dana", time: "3:30 – 4:15 PM", title: "1:1 with Dana", place: "Teams call", detail: "Q3 renewal and roadmap", source: "microsoft-teams", people: ["D"] },
+  { id: "dentist", time: "3:45 – 4:45 PM", title: "Dentist", place: "Dr. Lee, 210 Main St", detail: "Cleaning, arrive 10 min early", source: "personal" },
 ];
 
+function EventCard({
+  e,
+  past,
+  ring,
+  moved,
+}: {
+  e: Event;
+  past?: boolean;
+  ring?: "blue" | "red";
+  moved?: boolean;
+}) {
+  return (
+    <div
+      className={`relative flex h-[232px] flex-col rounded-[20px] border bg-[#181b23] p-4 transition-[opacity,border-color,box-shadow] duration-300 ${
+        ring === "red"
+          ? "border-[#ff6f7d] shadow-[0_0_0_4px_rgba(255,111,125,0.18)]"
+          : ring === "blue"
+            ? "border-blue-soft/80 shadow-[0_0_0_4px_rgba(109,151,255,0.18)]"
+            : "border-white/[0.08]"
+      } ${past ? "opacity-45" : ""} ${moved ? "border-dashed !border-white/25" : ""}`}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="text-[13px] tabular-nums text-white/65">
+          {moved ? (
+            <>
+              <span className="block text-white/40 line-through">{e.time}</span>
+              <span className="block font-semibold text-white">Tue, 3:30 – 4:15 PM</span>
+            </>
+          ) : (
+            e.time
+          )}
+        </div>
+        {e.source === "personal" ? <CalendarIcon size="size-8" /> : <AppIcon file={e.source} size="size-8" />}
+      </div>
+      <p className="mt-auto text-[18px] font-semibold leading-tight">{e.title}</p>
+      <p className="mt-1.5 flex items-center gap-1.5 text-[13px] text-white/70">
+        <Pin />
+        <span className="truncate">{e.place}</span>
+      </p>
+      <p className="mt-1 line-clamp-1 text-[13px] text-white/50">{e.detail}</p>
+      <div className="mt-3 flex h-9 items-end justify-between gap-2 border-t border-white/[0.07] pt-3">
+        {e.people ? <Faces names={e.people} /> : <span className="text-[12px] text-white/45">Personal</span>}
+        {moved && <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-semibold">Moved</span>}
+      </div>
+    </div>
+  );
+}
+
+/** A Google Maps style route badge. */
+function MapBadge() {
+  return (
+    <div className="w-[260px] overflow-hidden rounded-[20px] border border-white/[0.14] bg-[#181b23] shadow-[0_24px_60px_-12px_rgba(0,0,0,0.85)]">
+      <svg viewBox="0 0 260 110" className="block h-[110px] w-full" aria-hidden>
+        <rect width="260" height="110" fill="#1f2430" />
+        <path d="M0 38H260M0 82H260M70 0V110M168 0V110" stroke="#2b3242" strokeWidth="9" />
+        <rect x="84" y="48" width="70" height="26" rx="4" fill="#24362c" />
+        <path d="M30 92 C 60 92, 70 60, 110 60 S 170 30, 214 26" fill="none" stroke="#4285f4" strokeWidth="5" strokeLinecap="round" />
+        <circle cx="30" cy="92" r="7" fill="#4285f4" stroke="#fff" strokeWidth="2.5" />
+        <path d="M214 12c-6 0-10 4.5-10 10 0 7.5 10 16 10 16s10-8.5 10-16c0-5.5-4-10-10-10z" fill="#ea4335" />
+        <circle cx="214" cy="22" r="3.5" fill="#fff" />
+      </svg>
+      <div className="flex items-center gap-3 p-3">
+        <AppIcon file="google-maps" size="size-8" />
+        <div className="leading-tight">
+          <p className="text-[14px] font-semibold">12 min walk</p>
+          <p className="text-[12px] text-white/60">to Hudson 204, arrive 2:30</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function ScheduleDemo() {
-  // 1 clock moves to 2:18, 2 leave alert, 3 clash spotted, 4 clash alert, 5 tap Move, 6 Dana moves, 7 confirmed
-  const { ref, step } = useScript<HTMLDivElement>([700, 1500, 3600, 4300, 6200, 6700, 7500]);
-  const now = step >= 1 ? 14 + 18 / 60 : 13 + 52 / 60;
+  // 1 clock to 2:18, 2 leave alert + map, 3 clash spotted, 4 clash alert, 5 tap Move, 6 Dana moves, 7 confirmed
+  const { ref, step } = useScript<HTMLDivElement>([700, 1500, 4300, 5000, 6900, 7400, 8200]);
   const clash = step >= 3 && step < 6;
   const moved = step >= 6;
+  const leaving = step >= 2 && step < 4;
 
   return (
-    <div ref={ref} className="relative pb-24 lg:pb-16">
+    <div ref={ref} className="relative">
       <div className={`${card} p-5 sm:p-7`}>
-        <div className="flex items-center justify-between gap-4 border-b border-white/[0.07] pb-4">
+        <div className="flex items-center justify-between gap-4">
           <p className="flex flex-wrap items-baseline gap-x-3">
             <span className="text-2xl font-medium tracking-[-0.02em]">Today,</span>
             <span className="text-[15px] text-white/60">Monday, November 16</span>
           </p>
-          <span className="hidden text-[13px] text-white/45 sm:inline">4 calendars</span>
+          <span className="flex items-center gap-2 rounded-full bg-white/[0.06] py-1 pl-1 pr-3 text-[13px] tabular-nums">
+            <span className="grid size-6 place-items-center rounded-full bg-blue-soft text-[11px] font-semibold text-bg">
+              {step >= 1 ? "2:18" : "1:52"}
+            </span>
+            {step >= 1 ? "Next up in 12 min" : "Design Review ends in 8 min"}
+          </span>
         </div>
 
-        {/* time runs left to right; one row per calendar */}
-        <div className="-mx-5 overflow-x-auto px-5 sm:mx-0 sm:px-0" style={{ maskImage: "linear-gradient(90deg, #000 92%, transparent)" }}>
-          <div className="relative min-w-[760px] pt-3">
-            <div className="ml-[148px] relative h-6">
-              {[12, 13, 14, 15, 16, 17].map((h) => (
-                <span key={h} className="absolute -translate-x-1/2 text-[12px] tabular-nums text-white/45" style={{ left: `${pct(h)}%` }}>
-                  {h > 12 ? h - 12 : 12} PM
-                </span>
-              ))}
+        {/* timeline axis, with the overlap flagged above the two clashing cards */}
+        <div className="-mx-5 overflow-x-auto px-5 pb-1 sm:mx-0 sm:px-0" style={{ maskImage: "linear-gradient(90deg, #000 94%, transparent)" }}>
+          <div className="min-w-[1000px]">
+            <div className="relative mt-6 h-px bg-white/10">
+              <motion.span
+                className="absolute -top-[5px] size-[11px] rounded-full bg-blue-soft shadow-[0_0_0_4px_rgba(109,151,255,0.2)]"
+                initial={false}
+                animate={{ left: step >= 1 ? "39.5%" : "37%" }}
+                transition={{ duration: 0.9, ease: easeInOut }}
+              />
+              <AnimatePresence>
+                {clash && (
+                  <motion.span
+                    key="overlap"
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, transition: { duration: 0.2 } }}
+                    className="absolute -top-3 left-[61%] right-[1%] flex items-center justify-center"
+                  >
+                    <span className="absolute inset-x-0 top-1/2 h-0.5 rounded-full bg-[#ff6f7d]" />
+                    <span className="relative rounded-full bg-[#ff6f7d] px-2.5 py-0.5 text-[12px] font-semibold text-bg">Overlap, 3:45 – 4:15 PM</span>
+                  </motion.span>
+                )}
+              </AnimatePresence>
             </div>
-            <div className="relative">
-              {lanes.map((lane) => (
-                <div key={lane.name} className="flex items-center gap-3 border-t border-white/[0.05] py-2">
-                  <span className="flex w-[136px] shrink-0 items-center gap-2.5 text-[14px] text-white/70">
-                    {lane.file ? (
-                      <AppIcon file={lane.file} size="size-7" />
-                    ) : (
-                      <span className="grid size-7 place-items-center rounded-[9px] bg-white/10 text-[12px]">P</span>
-                    )}
-                    {lane.name}
-                  </span>
-                  <div className="relative h-[52px] flex-1">
-                    {[13, 14, 15, 16, 17].map((h) => (
-                      <span key={h} aria-hidden className="absolute inset-y-0 w-px bg-white/[0.05]" style={{ left: `${pct(h)}%` }} />
-                    ))}
-                    {lane.blocks.map((b) => {
-                      const isDana = b.title === "1:1 with Dana";
-                      const hot = clash && b.clash;
-                      return (
-                        <motion.div
-                          key={b.title}
-                          initial={false}
-                          animate={isDana && moved ? { opacity: 0, y: 14, scale: 0.96 } : { opacity: 1, y: 0, scale: 1 }}
-                          transition={{ duration: 0.45, ease: easeInOut }}
-                          className={`absolute inset-y-0 flex items-center overflow-hidden rounded-[10px] border px-3 transition-[border-color,box-shadow] duration-300 ${b.tone} ${
-                            hot ? "!border-[#ff6f7d] shadow-[0_0_0_3px_rgba(255,111,125,0.25)]" : ""
-                          }`}
-                          style={{ left: `${pct(b.from)}%`, width: `calc(${pct(b.to) - pct(b.from)}% - 4px)` }}
-                        >
-                          <div className="min-w-0 leading-tight">
-                            <p className="truncate text-[14px] font-medium">{b.title}</p>
-                            <p className="truncate text-[12px] text-white/60">{b.where}</p>
-                          </div>
-                        </motion.div>
-                      );
-                    })}
-                    {lane.name === "Teams" && (
-                      <AnimatePresence>
-                        {moved && (
-                          <motion.div
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1, transition: { duration: 0.3, delay: 0.25 } }}
-                            className="absolute inset-y-0 flex items-center rounded-[10px] border border-dashed border-white/25 px-3 text-[12px] leading-tight text-white/60"
-                            style={{ left: `${pct(15.5)}%`, width: `calc(${pct(16.25) - pct(15.5)}% - 4px)` }}
-                          >
-                            Moved to Tue
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                    )}
-                  </div>
-                </div>
+            <div className="mt-5 grid grid-cols-5 gap-3">
+              {events.map((e) => (
+                <EventCard
+                  key={e.id}
+                  e={e}
+                  past={e.id === "lunch" || (e.id === "design" && step >= 1)}
+                  ring={clash && (e.id === "dana" || e.id === "dentist") ? "red" : leaving && e.id === "budget" ? "blue" : undefined}
+                  moved={moved && e.id === "dana"}
+                />
               ))}
-              {/* now line */}
-              <div className="pointer-events-none absolute inset-y-0 left-[148px] right-0">
-                <motion.div
-                  className="absolute -top-1 bottom-0 z-10 w-0.5 bg-blue-soft"
-                  initial={false}
-                  animate={{ left: `${pct(now)}%` }}
-                  transition={{ duration: 0.9, ease: easeInOut }}
-                >
-                  <span className="absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-blue-soft px-2 py-0.5 text-[12px] tabular-nums text-bg">
-                    {step >= 1 ? "2:18 PM" : "1:52 PM"}
-                  </span>
-                </motion.div>
-              </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* alerts hang off the card's bottom edge, under the events they're about */}
-      <div className="pointer-events-none absolute bottom-0 left-2 z-20 sm:left-6 lg:left-[30%]">
+      {/* leave alert with the route, over the budget review */}
+      <div className="pointer-events-none relative z-20 mt-4 flex min-h-0 flex-col items-start gap-3 lg:absolute lg:-bottom-10 lg:left-[24%] lg:mt-0 lg:flex-row lg:items-end">
         <AnimatePresence>
-          {step >= 2 && step < 4 && (
+          {leaving && (
             <motion.div key="leave" {...pop}>
-              <Note accent title="Leave by 2:18" body="Budget review moved to Hudson 204, a 12 min walk. You’ll arrive at 2:30 on the dot." />
+              <Note accent title="Leave by 2:18" body="Budget review moved to Hudson 204. Walk now and you’ll arrive at 2:30." />
+            </motion.div>
+          )}
+          {leaving && (
+            <motion.div key="map" {...pop} transition={{ delay: 0.12 }}>
+              <MapBadge />
             </motion.div>
           )}
         </AnimatePresence>
       </div>
-      <div className="pointer-events-none absolute bottom-0 right-2 z-20 sm:right-6 lg:right-[4%]">
+
+      {/* the clash, and its resolution, under Dana's card */}
+      <div className="pointer-events-none relative z-20 mt-4 lg:absolute lg:-bottom-12 lg:right-[2%] lg:mt-0">
         <AnimatePresence>
           {step >= 4 && step < 7 && (
             <motion.div key="clash" {...pop}>
@@ -258,7 +322,7 @@ function ScheduleDemo() {
           )}
           {step >= 7 && (
             <motion.div key="done" {...pop}>
-              <Note icon={<AppIcon file="microsoft-teams" />} title="Dana Accepted" body="1:1 with Dana is now Tuesday at 3:30. Your afternoon is clear after the budget review." />
+              <Note icon={<AppIcon file="microsoft-teams" />} title="Dana Accepted" body="Your 1:1 is now Tuesday at 3:30, so the dentist is clear." />
             </motion.div>
           )}
         </AnimatePresence>
@@ -544,7 +608,7 @@ export function Features() {
             title="always know where to be"
             sub="Every calendar on one timeline, with a heads-up before plans collide."
           />
-          <div className="mt-10">
+          <div className="mt-10 pb-12">
             <ScheduleDemo />
           </div>
         </div>
