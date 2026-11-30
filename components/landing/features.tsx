@@ -3,7 +3,6 @@
 import { AnimatePresence, LayoutGroup, motion, useInView, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Logo, type BrandFile } from "./brands";
-import { Texture } from "./texture";
 import { Mark } from "./mark";
 
 const ease = [0.23, 1, 0.32, 1] as const;
@@ -536,10 +535,9 @@ function PrivacyDemo() {
 export function Features() {
   return (
     <>
-      <section id="where" aria-labelledby="where-title" className="relative overflow-hidden bg-bg pb-28 pt-16 lg:pb-32">
-        <Texture kind="hatch" at="50% 62%" />
+      <section id="where" aria-labelledby="where-title" className="relative overflow-hidden pb-28 pt-16 lg:pb-32" style={{ background: "linear-gradient(180deg, #05060d 0%, #05060d 62%, #0a1026 100%)" }}>
         <div aria-hidden className="absolute inset-0 bg-[radial-gradient(50%_45%_at_50%_62%,rgba(46,107,255,0.16),transparent_70%)]" />
-        <div className="relative mx-auto max-w-[1240px] px-5 sm:px-8">
+        <div className="relative z-[2] mx-auto max-w-[1240px] px-5 sm:px-8">
           <Heading
             id="where-title"
             align="left"
@@ -552,10 +550,9 @@ export function Features() {
         </div>
       </section>
 
-      <section id="ask" aria-labelledby="ask-title" className="relative overflow-hidden bg-navy pb-28 pt-28 lg:pb-32">
-        <Texture kind="hatch" at="30% 60%" />
+      <section id="ask" aria-labelledby="ask-title" className="relative overflow-hidden pb-28 pt-28 lg:pb-32" style={{ background: "linear-gradient(180deg, #0a1026 0%, #0f1a3e 32%, #0f1a3e 68%, #0a1026 100%)" }}>
         <div aria-hidden className="absolute inset-0 bg-[radial-gradient(45%_50%_at_25%_60%,rgba(255,164,102,0.12),transparent_70%)]" />
-        <div className="relative mx-auto max-w-[1240px] px-5 sm:px-8">
+        <div className="relative z-[2] mx-auto max-w-[1240px] px-5 sm:px-8">
           <Heading
             id="ask-title"
             align="right"
@@ -568,10 +565,9 @@ export function Features() {
         </div>
       </section>
 
-      <section id="privacy" aria-labelledby="privacy-title" className="relative overflow-hidden bg-bg pb-32 pt-28">
-        <Texture kind="hatch" at="50% 64%" />
+      <section id="privacy" aria-labelledby="privacy-title" className="relative overflow-hidden pb-32 pt-28" style={{ background: "linear-gradient(180deg, #0a1026 0%, #05060d 32%, #05060d 68%, #0a1026 100%)" }}>
         <div aria-hidden className="absolute inset-0 bg-[radial-gradient(40%_45%_at_50%_64%,rgba(46,107,255,0.14),transparent_70%)]" />
-        <div className="relative mx-auto max-w-[1240px] px-5 sm:px-8">
+        <div className="relative z-[2] mx-auto max-w-[1240px] px-5 sm:px-8">
           <Heading
             id="privacy-title"
             align="center"

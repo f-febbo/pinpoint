@@ -12,11 +12,12 @@ export function Texture({ kind, at = "50% 50%" }: { kind: Kind; at?: string }) {
     return (
       <div
         aria-hidden
-        className="absolute inset-0"
+        className="pointer-events-none absolute inset-0 z-[1]"
         style={{
           backgroundImage:
-            "repeating-linear-gradient(135deg, rgba(109,151,255,0.16) 0 1px, transparent 1px 12px), repeating-linear-gradient(45deg, rgba(109,151,255,0.05) 0 1px, transparent 1px 24px)",
-          maskImage: fade(at),
+            "repeating-linear-gradient(135deg, rgba(109,151,255,0.2) 0 1px, transparent 1px 12px), repeating-linear-gradient(45deg, rgba(109,151,255,0.07) 0 1px, transparent 1px 24px)",
+          // fades in from the hero and out before the footer, steady everywhere between
+          maskImage: "linear-gradient(180deg, transparent 0, #000 320px, #000 calc(100% - 200px), transparent 100%)",
         }}
       />
     );
