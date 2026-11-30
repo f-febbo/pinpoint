@@ -532,7 +532,7 @@ export function Features() {
       </section>
 
       <section id="ask" aria-labelledby="ask-title" className="relative overflow-hidden bg-[#0b1024] pb-28 pt-28 lg:pb-32">
-        <Texture kind="waves" at="50% 58%" />
+        <Texture kind="grid" at="30% 60%" />
         <div aria-hidden className="absolute inset-0 bg-[radial-gradient(45%_50%_at_25%_60%,rgba(255,164,102,0.12),transparent_70%)]" />
         <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-bg to-transparent" />
         <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-bg to-transparent" />
@@ -550,7 +550,7 @@ export function Features() {
       </section>
 
       <section id="privacy" aria-labelledby="privacy-title" className="relative overflow-hidden bg-bg pb-32 pt-28">
-        <Texture kind="rings" at="50% 64%" />
+        <Texture kind="grid" at="50% 64%" />
         <div aria-hidden className="absolute inset-0 bg-[radial-gradient(40%_45%_at_50%_64%,rgba(46,107,255,0.14),transparent_70%)]" />
         <div className="relative mx-auto max-w-[1240px] px-5 sm:px-8">
           <Heading
