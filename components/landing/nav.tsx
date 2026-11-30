@@ -19,10 +19,11 @@ function Halo() {
 /** A small pixel santa hat that sits on the logo mark. */
 function SantaHat() {
   return (
-    <svg viewBox="0 0 16 12" className="pointer-events-none absolute -left-1.5 -top-[15px] w-[26px] -rotate-12" aria-hidden shapeRendering="crispEdges">
-      <path d="M3 9h10v1H3zM4 8h8v1H4zM5 7h7v1H5zM6 6h6v1H6zM7 5h5v1H7zM8 4h4v1H8zM10 3h3v1h-3zM12 2h2v1h-2z" fill="#e0303b" />
-      <path d="M1 9h14v3H1z" fill="#f4f4f6" />
-      <path d="M13 0h3v3h-3z" fill="#f4f4f6" />
+    <svg viewBox="0 0 32 26" className="pointer-events-none absolute -left-2 -top-[17px] w-[32px] -rotate-12" aria-hidden>
+      <path d="M4 19 C 5 9, 12 3, 20 4 C 25 5, 28 9, 28 15 L 25 15 C 24 11, 22 9, 19 9 C 21 13, 22 16, 22 19 Z" fill="#e0303b" />
+      <path d="M17 9 C 20 11, 21.5 15, 22 19 L 19 19 C 19 15, 18 12, 17 9 Z" fill="#c4202b" />
+      <rect x="2" y="17.5" width="23" height="6" rx="3" fill="#f6f7f9" />
+      <circle cx="27" cy="16.5" r="3.6" fill="#f6f7f9" />
     </svg>
   );
 }
