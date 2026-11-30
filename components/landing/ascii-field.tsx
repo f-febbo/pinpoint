@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type RefObject } from "react";
+import { festive } from "@/lib/festive";
 
 const RAMP = " .·:-=+*#%@";
 // the mark's five bars, in a 24-unit box (same geometry as <Mark />)
@@ -41,6 +42,8 @@ export function AsciiField({
     let last = 0;
     let visible = true;
     const t0 = performance.now();
+    // snow for the holiday surprise: x as a fraction of width, speed, sway phase
+    const flakes = Array.from({ length: 140 }, () => ({ x: Math.random(), y: Math.random(), v: 0.04 + Math.random() * 0.08, p: Math.random() * 6.28, big: Math.random() < 0.25 }));
 
     const measure = () => {
       dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -145,6 +148,38 @@ export function AsciiField({
         }
       }
 
+      // holiday surprise: a pixel santa hat on the pin, and snow drifting down
+      if (festive.get()) {
+        // drawn on a grid of hat-pixels (u px each), brim resting on the pin's top edge
+        const u = Math.max(3, Math.round(pin.r / 26));
+        const cx0 = pin.x;
+        const brimY = pin.y - pin.r * 0.86;
+        const px = (gx: number, gy: number, col: string) => {
+          ctx.fillStyle = col;
+          ctx.fillRect(Math.round(cx0 + gx * u) + 0.5, Math.round(brimY + gy * u) + 0.5, u - 1, u - 1);
+        };
+        // cone: tapers and leans right as it rises
+        for (let row = 1; row <= 22; row++) {
+          const half = 19 - row * 0.85;
+          const lean = row * row * 0.045;
+          for (let gx = Math.round(-half + lean); gx <= Math.round(half + lean); gx++)
+            px(gx, -row, (gx + row) % 7 === 0 ? "#c4202b" : "#e0303b");
+        }
+        // fur brim
+        for (let gx = -22; gx <= 22; gx++) for (let gy = -1; gy <= 3; gy++) px(gx, gy, (gx + gy) % 3 === 0 ? "#dfe3ea" : "#f6f7f9");
+        // pom-pom
+        const pomX = Math.round(22 * 22 * 0.045) + 2;
+        for (let gx = -3; gx <= 3; gx++)
+          for (let gy = -3; gy <= 3; gy++) if (gx * gx + gy * gy <= 10) px(pomX + gx, -24 + gy, "#f6f7f9");
+        ctx.font = `600 ${CELL}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+        for (const f of flakes) {
+          const fy = ((f.y + t * f.v) % 1) * (h + 40) - 20;
+          const fx = (f.x + Math.sin(t * 0.8 + f.p) * 0.01) * w;
+          ctx.fillStyle = `rgba(255,255,255,${f.big ? 0.85 : 0.5})`;
+          ctx.fillText(f.big ? "*" : "·", fx, fy);
+        }
+      }
+
       // the pin's status light: green while it's listening
       const lx = pin.x + pin.r * 0.52;
       const ly = pin.y + pin.r * 0.56;
@@ -175,7 +210,9 @@ export function AsciiField({
     const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting));
     io.observe(c);
     if (!reduce) raf = requestAnimationFrame(loop);
+    const unsub = festive.subscribe(() => draw(performance.now()));
     return () => {
+      unsub();
       cancelAnimationFrame(raf);
       ro.disconnect();
       io.disconnect();

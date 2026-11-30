@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { festive, useFestive } from "@/lib/festive";
 import { Mark } from "./mark";
 import { Wordmark } from "./wordmark";
 
@@ -15,17 +16,56 @@ function Halo() {
   return <span aria-hidden className="pointer-events-none absolute -inset-x-9 -inset-y-5 -z-10 rounded-full bg-bg/95 blur-lg" />;
 }
 
+/** A small pixel santa hat that sits on the logo mark. */
+function SantaHat() {
+  return (
+    <svg viewBox="0 0 16 12" className="pointer-events-none absolute -left-1.5 -top-[15px] w-[26px] -rotate-12" aria-hidden shapeRendering="crispEdges">
+      <path d="M3 9h10v1H3zM4 8h8v1H4zM5 7h7v1H5zM6 6h6v1H6zM7 5h5v1H7zM8 4h4v1H8zM10 3h3v1h-3zM12 2h2v1h-2z" fill="#e0303b" />
+      <path d="M1 9h14v3H1z" fill="#f4f4f6" />
+      <path d="M13 0h3v3h-3z" fill="#f4f4f6" />
+    </svg>
+  );
+}
+
+/** The holiday surprise toggle: a little pixel gift. */
+function Surprise() {
+  const on = useFestive();
+  return (
+    <button
+      type="button"
+      onClick={festive.toggle}
+      aria-pressed={on}
+      aria-label={on ? "Turn off the holiday surprise" : "Holiday surprise"}
+      title="Surprise"
+      className="press relative grid size-9 place-items-center rounded-full text-white transition-opacity hover:opacity-70"
+    >
+      <svg viewBox="0 0 16 16" className="size-[18px]" aria-hidden shapeRendering="crispEdges">
+        <path d="M2 7h12v8H2z" fill={on ? "#e0303b" : "currentColor"} />
+        <path d="M1 5h14v3H1z" fill={on ? "#f4f4f6" : "currentColor"} opacity={on ? 1 : 0.85} />
+        <path d="M7 5h2v10H7z" fill={on ? "#4cd58a" : "#05060d"} />
+        <path d="M4 2h3v3H4zM9 2h3v3H9z" fill={on ? "#4cd58a" : "currentColor"} />
+      </svg>
+    </button>
+  );
+}
+
 export function Nav() {
   const [open, setOpen] = useState(false);
+  const holiday = useFestive();
   const [solid, setSolid] = useState(false);
 
   // transparent over the hero, solid once you've scrolled past it
   useEffect(() => {
     const hero = document.getElementById("top");
     if (!hero) return;
-    const io = new IntersectionObserver(([e]) => setSolid(!e.isIntersecting), { rootMargin: "-72px 0px 0px 0px" });
-    io.observe(hero);
-    return () => io.disconnect();
+    const check = () => setSolid(hero.getBoundingClientRect().bottom <= 80);
+    check();
+    window.addEventListener("scroll", check, { passive: true });
+    window.addEventListener("resize", check);
+    return () => {
+      window.removeEventListener("scroll", check);
+      window.removeEventListener("resize", check);
+    };
   }, []);
 
   return (
@@ -37,7 +77,10 @@ export function Nav() {
       <nav aria-label="Main" className="isolate flex h-[72px] items-center justify-between px-5 sm:px-8 lg:px-10">
         <a href="#top" className="relative flex items-center gap-2.5 text-[1.3rem] text-white" aria-label="pinpoint home">
           <Halo />
-          <Mark className="size-7" />
+          <span className="relative">
+            <Mark className="size-7" />
+            {holiday && <SantaHat />}
+          </span>
           <Wordmark />
         </a>
 
@@ -54,6 +97,7 @@ export function Nav() {
 
         <div className="relative flex items-center gap-2">
           <Halo />
+          <Surprise />
           <a href="#feedback" className="press text-[0.95rem] font-medium text-white transition-opacity hover:opacity-70">
             Give Feedback
           </a>
