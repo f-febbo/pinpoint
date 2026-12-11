@@ -10,6 +10,7 @@
     "prebuild": "node scripts/sync-form.mjs"
   },
   "dependencies": {
+    "@mlc-ai/web-llm": "^0.2.89",
     "motion": "^14.14.0",
     "next": "16.4.6",
     "react": "19.3.0",
