@@ -4,8 +4,8 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Logo } from "@/components/landing/brands";
 import { NOW, feed, span, today, type CalEvent, type Feed } from "./data";
-import { PageHead } from "./shell";
-import { useApp } from "./store";
+import { useApp, type View } from "./store";
+import { Row } from "./views";
 import { Button, Faces, Icon, Panel, SourceIcon, ease } from "./ui";
 
 const sourceName: Record<string, string> = {
@@ -18,7 +18,7 @@ const sourceName: Record<string, string> = {
 
 function MiniMap({ live }: { live: boolean }) {
   return (
-    <svg viewBox="0 0 300 120" className="block h-[120px] w-full" aria-hidden>
+    <svg viewBox="0 0 300 120" preserveAspectRatio="xMidYMid slice" className="block h-[104px] w-full" aria-hidden>
       <rect width="300" height="120" fill="#1c2130" />
       <path d="M0 40H300M0 88H300M80 0V120M196 0V120" stroke="#283043" strokeWidth="10" />
       <rect x="94" y="52" width="88" height="26" rx="4" fill="#22362b" />
@@ -43,23 +43,22 @@ function MiniMap({ live }: { live: boolean }) {
 function NextUp() {
   const { routing, set, toast } = useApp();
   return (
-    <Panel className="overflow-hidden">
-      <div className="flex items-start justify-between gap-3 p-5 pb-4">
+    <Panel className="overflow-hidden" title="Next Up" aside={<span className="text-[13px] font-medium tabular-nums text-blue-soft">in 24 min</span>}>
+      <div className="flex items-start justify-between gap-3 p-4">
         <div>
-          <p className="text-[13px] font-medium text-blue-soft">Next up, in 24 min</p>
-          <p className="mt-1 text-[22px] font-semibold leading-tight tracking-[-0.01em]">Budget Review</p>
-          <p className="mt-1 flex items-center gap-1.5 text-[14px] text-white/65">
+          <p className="text-[18px] font-semibold leading-tight">Budget Review</p>
+          <p className="mt-1 flex items-center gap-1.5 text-[13px] text-white/60">
             <Icon.pin />
             Hudson 204, 2:30 PM
           </p>
         </div>
-        <SourceIcon source="google-calendar" size="size-9" />
+        <SourceIcon source="google-calendar" size="size-8" />
       </div>
       <MiniMap live={routing} />
-      <div className="flex items-center gap-3 p-4">
-        <SourceIcon source="google-maps" size="size-9" />
+      <div className="flex items-center gap-3 px-4 py-3">
+        <SourceIcon source="google-maps" size="size-8" />
         <div className="min-w-0 flex-1 leading-tight">
-          <p className="text-[15px] font-semibold">{routing ? "On your way" : "Leave by 2:18"}</p>
+          <p className="text-[14px] font-semibold">{routing ? "On your way" : "Leave by 2:18"}</p>
           <p className="text-[13px] text-white/60">{routing ? "Arriving at 2:30, right on time" : "12 min walk to Hudson 204"}</p>
         </div>
         <Button
@@ -79,25 +78,34 @@ function NextUp() {
 function Clash() {
   const { clash, set, toast } = useApp();
   return (
-    <Panel className={`p-5 transition-colors ${clash === "open" ? "!border-[#ff6f7d]/50" : ""}`}>
+    <Panel
+      className={`flex flex-col transition-colors ${clash === "open" ? "!border-[#ff6f7d]/40" : ""}`}
+      title="Conflict"
+      aside={
+        clash === "open" ? (
+          <span className="text-[13px] font-medium tabular-nums text-[#ff9aa4]">3:30 PM</span>
+        ) : (
+          <span className="text-[13px] font-medium text-[#7fe3a4]">Resolved</span>
+        )
+      }
+    >
       <AnimatePresence mode="wait" initial={false}>
         {clash === "open" ? (
-          <motion.div key="open" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.15 } }} className="flex h-full flex-col">
-            <p className="text-[13px] font-medium text-[#ff9aa4]">Clash at 3:30</p>
-            <p className="mt-1 text-[22px] font-semibold leading-tight tracking-[-0.01em]">Dana overlaps the dentist</p>
-            <div className="mt-4 space-y-2">
+          <motion.div key="open" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.15 } }} className="flex flex-1 flex-col p-4">
+            <p className="text-[18px] font-semibold leading-tight">Dana overlaps the dentist</p>
+            <div className="mt-3 space-y-2">
               {[today[4], today[5]].map((e) => (
-                <div key={e.id} className="flex items-center gap-3 rounded-[14px] border border-[#ff6f7d]/30 bg-[#ff6f7d]/[0.06] p-3">
+                <div key={e.id} className="flex items-center gap-3 rounded-[10px] border border-[#ff6f7d]/25 bg-[#ff6f7d]/[0.05] px-3 py-2">
                   <SourceIcon source={e.source} size="size-8" />
                   <div className="min-w-0 flex-1 leading-tight">
-                    <p className="text-[15px] font-semibold">{e.title}</p>
-                    <p className="text-[13px] text-white/60">{span(e)}</p>
+                    <p className="text-[14px] font-semibold">{e.title}</p>
+                    <p className="text-[12px] tabular-nums text-white/55">{span(e)}</p>
                   </div>
                 </div>
               ))}
             </div>
-            <p className="mt-4 text-[14px] text-white/75">You and Dana are both free Tuesday at 3:30.</p>
-            <div className="mt-4 grid grid-cols-2 gap-2">
+            <p className="mt-3 text-[13px] text-white/65">You and Dana are both free Tuesday at 3:30.</p>
+            <div className="mt-auto grid grid-cols-2 gap-2 pt-3">
               <Button
                 onClick={() => {
                   set({ clash: "moved" });
@@ -118,12 +126,11 @@ function Clash() {
             </div>
           </motion.div>
         ) : (
-          <motion.div key="done" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0, transition: { duration: 0.3, ease } }} className="flex h-full flex-col">
-            <p className="text-[13px] font-medium text-[#7fe3a4]">Sorted</p>
-            <p className="mt-1 text-[22px] font-semibold leading-tight tracking-[-0.01em]">
+          <motion.div key="done" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0, transition: { duration: 0.3, ease } }} className="flex flex-1 flex-col p-4">
+            <p className="text-[18px] font-semibold leading-tight">
               {clash === "moved" ? "1:1 with Dana is Tuesday" : "Keeping both"}
             </p>
-            <p className="mt-3 text-[14px] leading-relaxed text-white/70">
+            <p className="mt-2 text-[13px] leading-relaxed text-white/65">
               {clash === "moved"
                 ? "Dana accepted the new time, Tuesday at 3:30. Your afternoon is clear after the budget review."
                 : "You’ll get a nudge at 3:40 to wrap up with Dana and head to Dr. Lee’s at 210 Main St."}
@@ -153,18 +160,18 @@ function EventCard({ e, onOpen }: { e: CalEvent; onOpen: () => void }) {
       whileTap={{ scale: 0.97 }}
       whileHover={{ y: -2 }}
       transition={{ duration: 0.15 }}
-      className={`flex h-[220px] w-[210px] shrink-0 flex-col rounded-[20px] border bg-[#181b23] p-4 text-left transition-[border-color,box-shadow,opacity] ${
+      className={`flex h-[176px] w-[200px] shrink-0 flex-col rounded-[12px] border bg-[#161922] p-3.5 text-left transition-[border-color,box-shadow,opacity] ${
         hot
-          ? "border-[#ff6f7d] shadow-[0_0_0_4px_rgba(255,111,125,0.16)]"
+          ? "border-[#ff6f7d]/80 shadow-[0_0_0_3px_rgba(255,111,125,0.12)]"
           : next
-            ? "border-blue-soft/80 shadow-[0_0_0_4px_rgba(109,151,255,0.16)]"
+            ? "border-blue-soft/70 shadow-[0_0_0_3px_rgba(109,151,255,0.12)]"
             : moved
               ? "border-dashed border-white/25"
               : "border-white/[0.08] hover:border-white/20"
       } ${past ? "opacity-45" : ""}`}
     >
       <div className="flex items-start justify-between gap-2">
-        <span className="text-[13px] tabular-nums text-white/65">
+        <span className="text-[12px] tabular-nums text-white/60">
           {moved ? (
             <>
               <span className="block text-white/40 line-through">{span(e)}</span>
@@ -174,16 +181,16 @@ function EventCard({ e, onOpen }: { e: CalEvent; onOpen: () => void }) {
             span(e)
           )}
         </span>
-        <SourceIcon source={e.source} size="size-8" />
+        <SourceIcon source={e.source} size="size-7" />
       </div>
-      <p className="mt-auto text-[18px] font-semibold leading-tight">{e.title}</p>
-      <p className="mt-1.5 flex items-center gap-1.5 text-[13px] text-white/70">
+      <p className="mt-auto text-[15px] font-semibold leading-tight">{e.title}</p>
+      <p className="mt-1 flex items-center gap-1.5 text-[12px] text-white/65">
         <Icon.pin />
         <span className="truncate">{e.place}</span>
       </p>
-      <p className="mt-1 line-clamp-1 text-[13px] text-white/50">{e.detail}</p>
-      <div className="mt-3 flex h-8 items-end justify-between border-t border-white/[0.07] pt-2">
-        {e.people.length ? <Faces names={e.people.slice(0, 3)} size="size-6" /> : <span className="text-[12px] text-white/45">Just you</span>}
+      <p className="mt-0.5 line-clamp-1 text-[12px] text-white/45">{e.detail}</p>
+      <div className="mt-2.5 flex h-7 items-end justify-between border-t border-white/[0.06] pt-2">
+        {e.people.length ? <Faces names={e.people.slice(0, 3)} size="size-5" /> : <span className="text-[12px] text-white/40">No guests</span>}
         {moved && <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-semibold">Moved</span>}
       </div>
     </motion.button>
@@ -266,34 +273,39 @@ function EventSheet({ e, onClose }: { e: CalEvent; onClose: () => void }) {
   );
 }
 
-function FeedItem({ f }: { f: Feed }) {
+const opens: Partial<Record<View, string>> = { followups: "Open in Follow-Ups", recordings: "Open Recording", ask: "Ask About This" };
+
+/** One line of the unified inbox. Pinpoint’s rewrite up top, the app’s original underneath. */
+function InboxRow({ f }: { f: Feed }) {
   const { go } = useApp();
   const [open, setOpen] = useState(false);
+  const action = f.go && opens[f.go];
   return (
-    <li className="rounded-[18px] border border-white/[0.08] bg-white/[0.03] p-3">
-      <button type="button" onClick={() => f.go && go(f.go)} className="flex w-full items-start gap-3 text-left">
-        <SourceIcon source="pinpoint" size="size-9" />
+    <li>
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-white/[0.025]">
+        <SourceIcon source={f.raw.icon} size="size-8" />
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline justify-between gap-2">
-            <span className="truncate text-[15px] font-semibold">{f.title}</span>
-            <span className="shrink-0 text-[12px] text-white/50">{f.time}</span>
+            <span className="truncate text-[14px] font-semibold">{f.title}</span>
+            <span className="shrink-0 text-[12px] tabular-nums text-white/40">{f.time}</span>
           </span>
-          <span className="block text-[14px] leading-snug text-white/75">{f.body}</span>
+          <span className="block text-[13px] leading-snug text-white/65">{f.body}</span>
         </span>
-      </button>
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="ml-12 mt-2 text-[12px] font-medium text-blue-soft hover:text-white">
-        {open ? "Hide original" : "See what the app sent"}
       </button>
       <AnimatePresence initial={false}>
         {open && (
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0, transition: { duration: 0.16 } }} transition={{ duration: 0.22, ease }} className="overflow-hidden">
-            <div className="ml-12 mt-2 flex items-start gap-2.5 rounded-[14px] border border-dashed border-white/15 p-2.5">
-              <SourceIcon source={f.raw.icon} size="size-7" />
-              <span className="min-w-0 text-[13px] leading-snug text-white/55">
-                <span className="block font-semibold text-white/75">{f.raw.from}</span>
-                {f.raw.subject && <span className="block">{f.raw.subject}</span>}
-                <span className="block">{f.raw.body}</span>
+            <div className="mb-3 ml-[60px] mr-4 rounded-[10px] border border-white/[0.07] bg-white/[0.02] p-2.5 text-[12px] leading-snug text-white/50">
+              <span className="block font-semibold text-white/70">
+                {f.raw.from}
+                {f.raw.subject && <span className="font-normal text-white/50">, {f.raw.subject}</span>}
               </span>
+              <span className="block">{f.raw.body}</span>
+              {action && (
+                <button type="button" onClick={() => go(f.go!)} className="mt-2 font-medium text-blue-soft hover:text-white">
+                  {action}
+                </button>
+              )}
             </div>
           </motion.div>
         )}
@@ -343,7 +355,7 @@ function ScheduleRail({ onOpen }: { onOpen: (e: CalEvent) => void }) {
 
   return (
     <Panel
-      title="Today’s Schedule"
+      title="Schedule"
       aside={
         <span className="flex items-center gap-3">
           <AnimatePresence>
@@ -355,21 +367,21 @@ function ScheduleRail({ onOpen }: { onOpen: (e: CalEvent) => void }) {
                 animate={{ opacity: 1, scale: 1, transition: { duration: 0.18, ease } }}
                 exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.14 } }}
                 whileTap={{ scale: 0.97 }}
-                className="flex items-center gap-1.5 rounded-full bg-blue/20 px-3 py-1.5 text-[13px] font-medium text-blue-soft hover:bg-blue/30"
+                className="flex items-center gap-1.5 rounded-full bg-blue/20 px-2.5 py-1 text-[12px] font-medium text-blue-soft hover:bg-blue/30"
               >
                 <Icon.back className={`size-3.5 ${away === "right" ? "rotate-180" : ""}`} />
                 Jump to Present
               </motion.button>
             )}
           </AnimatePresence>
-          <span className="hidden text-[13px] text-white/50 sm:inline">4 calendars, 7 events</span>
+          <span className="hidden text-[12px] tabular-nums text-white/45 sm:inline">7 events, 4 calendars</span>
         </span>
       }
     >
       <div
         ref={rail}
         onScroll={onScroll}
-        className="rail overflow-x-auto px-5 pb-5 pt-4"
+        className="rail overflow-x-auto px-4 py-4"
         style={{ maskImage: "linear-gradient(90deg, transparent, #000 6px, #000 calc(100% - 40px), transparent)" }}
       >
         <div className="flex items-stretch gap-3">
@@ -390,44 +402,70 @@ function ScheduleRail({ onOpen }: { onOpen: (e: CalEvent) => void }) {
   );
 }
 
+const minutes = (len: string) => (/(\d+) min/.exec(len) ? Number(/(\d+) min/.exec(len)![1]) : 1);
+
+function Stat({ label, value, meta, onClick }: { label: string; value: number | string; meta: string; onClick?: () => void }) {
+  return (
+    <motion.button
+      type="button"
+      onClick={onClick}
+      whileTap={{ scale: 0.97 }}
+      className="rounded-[14px] border border-white/[0.07] bg-[#101219] p-4 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] transition-colors hover:border-white/15"
+    >
+      <span className="block text-[13px] text-white/55">{label}</span>
+      <span className="mt-1.5 block text-[26px] font-semibold leading-none tabular-nums tracking-[-0.02em]">{value}</span>
+      <span className="mt-2 block truncate text-[12px] text-white/40">{meta}</span>
+    </motion.button>
+  );
+}
+
 export function TodayView() {
   const [open, setOpen] = useState<CalEvent | null>(null);
-  const { followups, go } = useApp();
+  const { followups, recordings, clash, go } = useApp();
   const owed = followups.filter((f) => f.who === "you" && !f.done);
-  return (
-    <div className="mx-auto max-w-[1180px] px-4 pt-8 sm:px-8 lg:pt-12">
-      <PageHead title="good afternoon, frankie" sub="Monday, November 16, 2:06 PM" />
+  const theirs = followups.filter((f) => f.who === "them" && !f.done);
+  const left = today.filter((e) => e.end > NOW && !(clash === "moved" && e.id === "dana")).length;
+  const heard = recordings.filter((r) => r.when.startsWith("Today"));
+  const mins = heard.reduce((n, r) => n + minutes(r.length), 0);
+  const dueToday = owed.filter((f) => f.due === "Today" || f.due.startsWith("Before")).length;
+  const nextTheirs = theirs.find((f) => f.due !== "No date");
 
-      <div className="grid gap-5 xl:grid-cols-[1fr_360px]">
-        <div className="min-w-0 space-y-5">
-          <div className="grid gap-5 md:grid-cols-2">
+  return (
+    <div className="mx-auto max-w-[1320px] px-4 py-5 sm:px-6 lg:py-6">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat label="Meetings Left" value={left} meta="Next at 2:30 PM, Hudson 204" onClick={() => document.getElementById("schedule")?.scrollIntoView({ behavior: "smooth", block: "center" })} />
+        <Stat label="Waiting on You" value={owed.length} meta={dueToday ? `${dueToday} due today` : "Nothing due today"} onClick={() => go("followups")} />
+        <Stat label="Waiting on Others" value={theirs.length} meta={nextTheirs ? `Next due ${nextTheirs.due}` : "No dates set"} onClick={() => go("followups")} />
+        <Stat label="Heard Today" value={heard.length} meta={`${Math.floor(mins / 60)}h ${mins % 60}m of conversation`} onClick={() => go("recordings")} />
+      </div>
+
+      <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="min-w-0 space-y-4">
+          <div className="grid gap-4 md:grid-cols-2">
             <NextUp />
             <Clash />
           </div>
 
-          <ScheduleRail onOpen={setOpen} />
+          <div id="schedule">
+            <ScheduleRail onOpen={setOpen} />
+          </div>
 
-          <Panel title="Waiting on You" aside={<button type="button" onClick={() => go("followups")} className="text-[13px] font-medium text-blue-soft hover:text-white">See all</button>}>
-            <ul className="divide-y divide-white/[0.06] px-5 pb-3 pt-2">
-              {owed.slice(0, 3).map((f) => (
-                <li key={f.id} className="flex items-center gap-3 py-3">
-                  <SourceIcon source={f.source} size="size-8" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[15px] font-medium">{f.text}</span>
-                    <span className="block text-[13px] text-white/50">{f.heard}</span>
-                  </span>
-                  <span className="shrink-0 text-[13px] text-white/60">{f.due}</span>
-                </li>
-              ))}
-              {owed.length === 0 && <li className="py-4 text-[15px] text-white/60">Nothing waiting on you. Nice.</li>}
+          <Panel title="Waiting on You" aside={<button type="button" onClick={() => go("followups")} className="text-[13px] font-medium text-blue-soft hover:text-white">See All</button>}>
+            <ul className="divide-y divide-white/[0.06] px-4">
+              <AnimatePresence initial={false}>
+                {owed.slice(0, 4).map((f) => (
+                  <Row key={f.id} f={f} />
+                ))}
+              </AnimatePresence>
+              {owed.length === 0 && <li className="py-4 text-[14px] text-white/55">All caught up.</li>}
             </ul>
           </Panel>
         </div>
 
-        <Panel title="From Your Apps" aside={<span className="text-[13px] text-white/50">6 new</span>} className="h-fit">
-          <ul className="space-y-2.5 p-4">
+        <Panel title="Inbox" aside={<span className="text-[12px] tabular-nums text-white/45">{feed.length} new</span>} className="h-fit overflow-hidden">
+          <ul className="divide-y divide-white/[0.06]">
             {feed.map((f) => (
-              <FeedItem key={f.id} f={f} />
+              <InboxRow key={f.id} f={f} />
             ))}
           </ul>
         </Panel>
