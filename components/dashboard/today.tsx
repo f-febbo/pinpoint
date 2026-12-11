@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Logo } from "@/components/landing/brands";
 import { NOW, feed, span, today, type CalEvent, type Feed } from "./data";
 import { PageHead } from "./shell";
@@ -302,6 +302,94 @@ function FeedItem({ f }: { f: Feed }) {
   );
 }
 
+/** The day as a horizontal rail that opens on what's next, with a jump back to the present. */
+function ScheduleRail({ onOpen }: { onOpen: (e: CalEvent) => void }) {
+  const rail = useRef<HTMLDivElement>(null);
+  const nowMark = useRef<HTMLDivElement>(null);
+  const [away, setAway] = useState<"left" | "right" | null>(null);
+  const nextIdx = today.findIndex((e) => e.end > NOW);
+
+  const presentLeft = () => {
+    const r = rail.current;
+    const m = nowMark.current;
+    return r && m ? m.offsetLeft - 40 : 0;
+  };
+  const jump = (smooth: boolean) => {
+    const r = rail.current;
+    if (!r) return;
+    if (smooth) r.scrollTo({ left: presentLeft(), behavior: "smooth" });
+    else {
+      r.style.scrollBehavior = "auto";
+      r.scrollLeft = presentLeft();
+      r.style.scrollBehavior = "";
+    }
+  };
+  // open on the next event, not the start of the day
+  useLayoutEffect(() => {
+    const r = rail.current;
+    const m = nowMark.current;
+    if (!r || !m) return;
+    r.style.scrollBehavior = "auto";
+    r.scrollLeft = m.offsetLeft - 40;
+    r.style.scrollBehavior = "";
+  }, []);
+
+  const onScroll = () => {
+    const r = rail.current;
+    if (!r) return;
+    const d = r.scrollLeft - presentLeft();
+    setAway(d < -60 ? "right" : d > 60 ? "left" : null);
+  };
+
+  return (
+    <Panel
+      title="Today’s Schedule"
+      aside={
+        <span className="flex items-center gap-3">
+          <AnimatePresence>
+            {away && (
+              <motion.button
+                type="button"
+                onClick={() => jump(true)}
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1, transition: { duration: 0.18, ease } }}
+                exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.14 } }}
+                whileTap={{ scale: 0.97 }}
+                className="flex items-center gap-1.5 rounded-full bg-blue/20 px-3 py-1.5 text-[13px] font-medium text-blue-soft hover:bg-blue/30"
+              >
+                <Icon.back className={`size-3.5 ${away === "right" ? "rotate-180" : ""}`} />
+                Jump to Present
+              </motion.button>
+            )}
+          </AnimatePresence>
+          <span className="hidden text-[13px] text-white/50 sm:inline">4 calendars, 7 events</span>
+        </span>
+      }
+    >
+      <div
+        ref={rail}
+        onScroll={onScroll}
+        className="rail overflow-x-auto px-5 pb-5 pt-4"
+        style={{ maskImage: "linear-gradient(90deg, transparent, #000 6px, #000 calc(100% - 40px), transparent)" }}
+      >
+        <div className="flex items-stretch gap-3">
+          {today.map((e, i) => (
+            <div key={e.id} className="flex items-stretch gap-3">
+              {i === nextIdx && (
+                <div ref={nowMark} className="flex w-10 shrink-0 flex-col items-center" aria-label="Now, 2:06 PM">
+                  <span className="rounded-full bg-blue-soft px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-bg">2:06</span>
+                  <span className="mt-1 w-0.5 flex-1 rounded-full bg-blue-soft/70" />
+                </div>
+              )}
+              <EventCard e={e} onOpen={() => onOpen(e)} />
+            </div>
+          ))}
+        </div>
+      </div>
+    </Panel>
+  );
+}
+
 export function TodayView() {
   const [open, setOpen] = useState<CalEvent | null>(null);
   const { followups, go } = useApp();
@@ -317,15 +405,7 @@ export function TodayView() {
             <Clash />
           </div>
 
-          <Panel title="Today’s Schedule" aside={<span className="text-[13px] text-white/50">4 calendars, 7 events</span>}>
-            <div className="-mx-px overflow-x-auto px-5 pb-5 pt-4" style={{ maskImage: "linear-gradient(90deg, #000 92%, transparent)" }}>
-              <div className="flex gap-3">
-                {today.map((e) => (
-                  <EventCard key={e.id} e={e} onOpen={() => setOpen(e)} />
-                ))}
-              </div>
-            </div>
-          </Panel>
+          <ScheduleRail onOpen={setOpen} />
 
           <Panel title="Waiting on You" aside={<button type="button" onClick={() => go("followups")} className="text-[13px] font-medium text-blue-soft hover:text-white">See all</button>}>
             <ul className="divide-y divide-white/[0.06] px-5 pb-3 pt-2">
