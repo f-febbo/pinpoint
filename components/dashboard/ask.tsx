@@ -3,19 +3,69 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Mark } from "@/components/landing/mark";
-import { answer } from "./answer";
+import { answer, context } from "./answer";
+import { generate, load, useModel } from "./local-model";
 import { suggestions } from "./data";
 import { useApp } from "./store";
 import { PageHead } from "./shell";
 import { Icon, Panel, SourceIcon, ease } from "./ui";
 
+/** Shows where answers come from, and lets you start the on-device model. */
+function ModelChip() {
+  const m = useModel();
+  if (m.kind === "checking") return null;
+  if (m.kind === "ready")
+    return (
+      <span className="flex items-center gap-2 rounded-full border border-[#34c759]/30 bg-[#34c759]/10 px-3 py-1.5 text-[13px] font-medium text-[#8ee6a8]">
+        <span className="relative grid size-2 place-items-center">
+          <span className="pulse-ring absolute size-2 rounded-full bg-[#34c759]" />
+          <span className="size-2 rounded-full bg-[#34c759]" />
+        </span>
+        Llama 3.2 running on this device
+      </span>
+    );
+  if (m.kind === "loading")
+    return (
+      <div className="w-[260px]">
+        <div className="flex justify-between text-[12px] text-white/60">
+          <span>Loading on-device model</span>
+          <span className="tabular-nums">{Math.round(m.progress * 100)}%</span>
+        </div>
+        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/10">
+          <motion.div className="h-full rounded-full bg-blue-soft" initial={false} animate={{ width: `${Math.max(3, m.progress * 100)}%` }} transition={{ duration: 0.3, ease }} />
+        </div>
+      </div>
+    );
+  if (m.kind === "idle" || m.kind === "error")
+    return (
+      <motion.button
+        type="button"
+        whileTap={{ scale: 0.97 }}
+        onClick={load}
+        title="Downloads Llama 3.2 1B once (about 700 MB), then answers privately on this device."
+        className="flex items-center gap-2.5 rounded-[14px] bg-white/[0.08] px-3.5 py-2 text-[13px] font-semibold transition-colors hover:bg-white/[0.14]"
+      >
+        <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+          <rect x="6.5" y="2.5" width="11" height="19" rx="2.8" />
+          <path d="M10.5 18.5h3" strokeLinecap="round" />
+        </svg>
+        <span className="text-left leading-tight">
+          <span className="block">{m.kind === "error" ? "Try the on-device model again" : "Run AI on this device"}</span>
+          <span className="block text-[11px] font-normal text-white/50">{m.kind === "idle" && m.cached ? "Already downloaded" : "One-time 700 MB download, stays private"}</span>
+        </span>
+      </motion.button>
+    );
+  return <span className="text-[13px] text-white/50">{m.reason} Using quick search.</span>;
+}
+
 export function AskView() {
-  const { turns, setTurns, followups, recordings } = useApp();
+  const { turns, setTurns, followups, recordings, clash } = useApp();
+  const model = useModel();
   const [draft, setDraft] = useState("");
   const end = useRef<HTMLDivElement>(null);
   const nextId = useRef(turns.length + 1);
   const input = useRef<HTMLInputElement>(null);
-  const busy = turns.some((t) => t.searching || (t.a && t.shown < t.a.a.split(" ").length));
+  const busy = turns.some((t) => t.searching || t.live || (t.a && t.by !== "model" && t.shown < t.a.a.split(" ").length));
 
   useEffect(() => {
     input.current?.focus();
@@ -24,7 +74,7 @@ export function AskView() {
   // stream the newest answer in, word by word
   const last = turns[turns.length - 1];
   useEffect(() => {
-    if (!last || last.searching || !last.a) return;
+    if (!last || last.searching || !last.a || last.by === "model") return;
     const total = last.a.a.split(" ").length;
     if (last.shown >= total) return;
     const id = setTimeout(() => setTurns((ts) => ts.map((t) => (t.id === last.id ? { ...t, shown: t.shown + 1 } : t))), 45);
@@ -39,9 +89,19 @@ export function AskView() {
     const text = q.trim();
     if (!text || busy) return;
     const id = nextId.current++;
-    setTurns((ts) => [...ts, { id, q: text, a: null, shown: 0, searching: true }]);
+    const patch = (p: Partial<(typeof turns)[number]>) => setTurns((ts) => ts.map((t) => (t.id === id ? { ...t, ...p } : t)));
+    setTurns((ts) => [...ts, { id, q: text, a: null, shown: 0, searching: true, by: model.kind === "ready" ? "model" : "search" }]);
     setDraft("");
-    setTimeout(() => setTurns((ts) => ts.map((t) => (t.id === id ? { ...t, a: answer(text, followups, recordings), searching: false } : t))), 900);
+
+    if (model.kind !== "ready") {
+      setTimeout(() => patch({ a: answer(text, followups, recordings), searching: false }), 900);
+      return;
+    }
+    // the real thing: a language model running on this device, grounded in the day's data
+    const ctx = context(text, followups, recordings, clash);
+    generate(ctx.system, text, (full) => patch({ a: { ...ctx.fallback, a: full }, shown: 1e9, searching: false, live: true }))
+      .then((full) => patch({ a: { ...ctx.fallback, a: full || ctx.fallback.a }, shown: 1e9, searching: false, live: false }))
+      .catch(() => patch({ a: ctx.fallback, shown: 0, searching: false, live: false, by: "search" }));
   };
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -50,7 +110,7 @@ export function AskView() {
 
   return (
     <div className="mx-auto flex min-h-[calc(100svh-120px)] max-w-[860px] flex-col px-4 pt-8 sm:px-8 lg:min-h-svh lg:pt-12">
-      <PageHead title="ask pinpoint" sub="Ask about anything you heard, read or scheduled." />
+      <PageHead title="ask pinpoint" sub="Ask about anything you heard, read or scheduled." aside={<ModelChip />} />
 
       <div className="flex-1 space-y-6 pb-6">
         {turns.length === 0 && (
@@ -76,7 +136,7 @@ export function AskView() {
 
         {turns.map((t) => {
           const words = t.a ? t.a.a.split(" ") : [];
-          const done = t.a && t.shown >= words.length;
+          const done = t.a && !t.live && t.shown >= words.length;
           return (
             <div key={t.id} className="space-y-4">
               <motion.div className="flex justify-end" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, ease }}>
@@ -86,6 +146,7 @@ export function AskView() {
                 <p className="flex items-center gap-2 text-[14px]">
                   <Mark className="size-4 text-white" />
                   <span className="font-logo font-semibold">pinpoint</span>
+                  {t.by === "model" && t.a && <span className="text-[12px] text-white/45">answered on this device</span>}
                 </p>
                 <AnimatePresence mode="wait" initial={false}>
                   {t.searching ? (
@@ -95,7 +156,7 @@ export function AskView() {
                           <motion.span key={i} className="w-[3px] rounded-full bg-blue-soft" animate={{ height: [4, 14, 4] }} transition={{ duration: 0.7, repeat: Infinity, delay: i * 0.1 }} />
                         ))}
                       </span>
-                      Searching your conversations and apps
+                      {t.by === "model" ? "Thinking on this device" : "Searching your conversations and apps"}
                     </motion.p>
                   ) : (
                     <motion.div key="a" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>

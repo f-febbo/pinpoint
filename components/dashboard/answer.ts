@@ -113,3 +113,72 @@ export function answer(q: string, followups: FollowUp[], recordings: Recording[]
     sources: [{ icon: "google-calendar", label: "Budget Review, 2:30 PM" }],
   };
 }
+
+/**
+ * Everything the on-device model needs to answer: the day, open follow-ups,
+ * who's who, and the transcript lines that best match the question.
+ * The quick-search answer is included as a strong hint, and its sources are cited.
+ */
+export function context(q: string, followups: FollowUp[], recordings: Recording[], clash: "open" | "moved" | "kept") {
+  const quick = answer(q, followups, recordings);
+  const qw = words(q);
+  const scoreOf = (hay: string) => {
+    const h = hay.toLowerCase();
+    return qw.reduce((n, w) => n + (h.includes(w) ? 1 : 0), 0);
+  };
+
+  const schedule = today
+    .map((e) => {
+      const moved = clash === "moved" && e.id === "dana";
+      const time = moved ? "moved to Tuesday 3:30 – 4:15 PM" : span(e);
+      const status = moved ? "" : e.end <= NOW ? " (already happened)" : "";
+      const ppl = e.people.filter((p) => p !== "Jordan Miles").join(", ");
+      return `- ${time}: ${e.title} ${where(e.place)}${ppl ? `, with ${ppl}` : ""}${status}. ${e.detail}.${e.notes ? " Notes: " + e.notes.join("; ") + "." : ""}`;
+    })
+    .join("\n");
+  const clashNote =
+    clash === "open"
+      ? "The 1:1 with Dana (3:30) overlaps the dentist (3:45). Both are free Tuesday at 3:30."
+      : clash === "moved"
+        ? "The 1:1 with Dana was moved to Tuesday at 3:30, so the dentist is clear."
+        : "Jordan chose to keep both the 1:1 with Dana and the dentist, and will leave Dana at 3:40.";
+
+  const open = followups
+    .filter((f) => !f.done)
+    .map((f) => `- ${f.who === "you" ? "Jordan owes" : "Waiting on someone else"}: ${f.text} (due ${f.due}; from ${f.heard ?? "the app"})`)
+    .join("\n");
+
+  const lines = recordings
+    .flatMap((r) => r.lines.map((l) => ({ r, l, s: scoreOf(l.text) + scoreOf(l.who) * 0.6 + (l.tag ? 0.2 : 0) })))
+    .filter((x) => x.s > 0)
+    .sort((a, b) => b.s - a.s)
+    .slice(0, 8)
+    .map(({ r, l }) => `- In "${r.title}" (${r.when}), ${l.who} said at ${l.at}: "${l.text}"`)
+    .join("\n");
+
+  const people = Object.entries(roles)
+    .map(([n, r]) => `- ${n}: ${r.replace(/^your /, "Jordan's ")}`)
+    .join("\n");
+
+  const system = `You are Pinpoint, a personal assistant that lives on a wearable pin and the user's phone. The user is Jordan Miles. It is Monday, November 16, 2026, 2:06 PM.
+Answer in one to three short, friendly sentences, speaking to Jordan as "you". Use only the facts below. If the facts don't cover the question, say you haven't heard or read anything about it yet. Never invent names, times or numbers. Use plain text, no lists or markdown.
+
+TODAY'S SCHEDULE
+${schedule}
+${clashNote}
+Next up: Budget Review at 2:30 in Hudson 204, a 12 minute walk, so leave by 2:18.
+
+OPEN FOLLOW-UPS
+${open || "- none"}
+
+PEOPLE
+${people}
+
+WHAT PINPOINT HEARD (most relevant)
+${lines || "- nothing relevant"}
+
+QUICK SEARCH RESULT (likely the right answer)
+${quick.a}`;
+
+  return { system, sources: quick.sources, fallback: quick };
+}

@@ -3,7 +3,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { followups as seedFollowups, recordings as seedRecordings, type Answer, type FollowUp, type Recording } from "./data";
 
-export type Turn = { id: number; q: string; a: Answer | null; shown: number; searching: boolean };
+export type Turn = { id: number; q: string; a: Answer | null; shown: number; searching: boolean; by?: "model" | "search"; live?: boolean };
 
 export type View = "today" | "ask" | "followups" | "recordings" | "settings";
 
