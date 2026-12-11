@@ -1,7 +1,9 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { followups as seedFollowups, recordings as seedRecordings, type FollowUp, type Recording } from "./data";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { followups as seedFollowups, recordings as seedRecordings, type Answer, type FollowUp, type Recording } from "./data";
+
+export type Turn = { id: number; q: string; a: Answer | null; shown: number; searching: boolean };
 
 export type View = "today" | "ask" | "followups" | "recordings" | "settings";
 
@@ -46,6 +48,8 @@ type Ctx = State & {
   toast: (t: Omit<Toast, "id">) => void;
   toasts: Toast[];
   dismiss: (id: number) => void;
+  turns: Turn[];
+  setTurns: React.Dispatch<React.SetStateAction<Turn[]>>;
   reset: () => void;
 };
 
@@ -57,6 +61,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [loaded, setLoaded] = useState(false);
   const [view, setView] = useState<View>("today");
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const [turns, setTurns] = useState<Turn[]>([]); // the Ask conversation survives switching tabs
 
   // restore this viewer's progress (if storage is available)
   useEffect(() => {
@@ -105,8 +110,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ ...state, view, go, set, toast, toasts, dismiss, reset }),
-    [state, view, go, set, toast, toasts, dismiss, reset],
+    () => ({ ...state, view, go, set, toast, toasts, dismiss, reset, turns, setTurns }),
+    [state, view, go, set, toast, toasts, dismiss, reset, turns],
   );
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
 }

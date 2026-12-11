@@ -3,42 +3,23 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Mark } from "@/components/landing/mark";
-import { answers, suggestions, type Answer } from "./data";
+import { answer } from "./answer";
+import { suggestions } from "./data";
+import { useApp } from "./store";
 import { PageHead } from "./shell";
 import { Icon, Panel, SourceIcon, ease } from "./ui";
 
-type Turn = { id: number; q: string; a: Answer | null; shown: number; searching: boolean };
-
-const fallback: Answer = {
-  keys: [],
-  q: "",
-  a: "I didn’t hear or read anything about that yet. Try asking about the Q1 budget, Dana’s renewal, the launch deck, or where you need to be next.",
-  sources: [],
-};
-
-function match(q: string): Answer {
-  const t = q.toLowerCase();
-  let best: Answer | null = null;
-  let score = 0;
-  for (const a of answers) {
-    const s = a.keys.reduce((n, k) => n + (t.includes(k) ? 1 : 0), 0);
-    if (s > score) {
-      score = s;
-      best = a;
-    }
-  }
-  return best ?? fallback;
-}
-
 export function AskView() {
-  const [turns, setTurns] = useState<Turn[]>([]);
+  const { turns, setTurns, followups, recordings } = useApp();
   const [draft, setDraft] = useState("");
   const end = useRef<HTMLDivElement>(null);
-  const nextId = useRef(1);
+  const nextId = useRef(turns.length + 1);
   const input = useRef<HTMLInputElement>(null);
   const busy = turns.some((t) => t.searching || (t.a && t.shown < t.a.a.split(" ").length));
 
-  useEffect(() => input.current?.focus(), []);
+  useEffect(() => {
+    input.current?.focus();
+  }, []);
 
   // stream the newest answer in, word by word
   const last = turns[turns.length - 1];
@@ -48,9 +29,11 @@ export function AskView() {
     if (last.shown >= total) return;
     const id = setTimeout(() => setTurns((ts) => ts.map((t) => (t.id === last.id ? { ...t, shown: t.shown + 1 } : t))), 45);
     return () => clearTimeout(id);
-  }, [last]);
+  }, [last, setTurns]);
 
-  useEffect(() => end.current?.scrollIntoView({ behavior: "smooth", block: "end" }), [turns.length, last?.shown, last?.searching]);
+  useEffect(() => {
+    end.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [turns.length, last?.shown, last?.searching]);
 
   const ask = (q: string) => {
     const text = q.trim();
@@ -58,7 +41,7 @@ export function AskView() {
     const id = nextId.current++;
     setTurns((ts) => [...ts, { id, q: text, a: null, shown: 0, searching: true }]);
     setDraft("");
-    setTimeout(() => setTurns((ts) => ts.map((t) => (t.id === id ? { ...t, a: match(text), searching: false } : t))), 900);
+    setTimeout(() => setTurns((ts) => ts.map((t) => (t.id === id ? { ...t, a: answer(text, followups, recordings), searching: false } : t))), 900);
   };
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
