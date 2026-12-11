@@ -262,3 +262,8 @@ body {
   50% { translate: 0 5px; }
 }
 .next-bob { animation: next-bob 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+
+/* inputs inside app surfaces show focus on their container instead of the global ring */
+.demo input:focus-visible,
+.demo textarea:focus-visible,
+.demo select:focus-visible { outline: none; }
