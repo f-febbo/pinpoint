@@ -62,7 +62,7 @@ export function answer(q: string, followups: FollowUp[], recordings: Recording[]
   for (const e of today) {
     // attendees count for less than what the event is actually about
     const s = scoreOf([e.title, e.place, e.detail, ...(e.notes ?? [])].join(" ")) + scoreOf(e.people.join(" ")) * 0.4 + (timeQ ? 0.5 : 0);
-    const others = e.people.map(first).filter((n) => !e.title.includes(n) && n !== "Jordan");
+    const others = e.people.map(first).filter((n) => !e.title.includes(n) && n !== "Frankie");
     if (s >= 0.9)
       hits.push({
         score: s,
@@ -85,7 +85,7 @@ export function answer(q: string, followups: FollowUp[], recordings: Recording[]
       if (s >= 0.9)
         hits.push({
           score: s,
-          text: `In ${r.title.toLowerCase().startsWith("call") ? "your " + r.title.toLowerCase() : r.title}, ${first(l.who) === "Jordan" ? "you" : first(l.who)} said “${l.text}”`,
+          text: `In ${r.title.toLowerCase().startsWith("call") ? "your " + r.title.toLowerCase() : r.title}, ${first(l.who) === "Frankie" ? "you" : first(l.who)} said “${l.text}”`,
           source: { icon: "pinpoint", label: `Heard in ${r.title}, ${l.at}` },
         });
     }
@@ -132,7 +132,7 @@ export function context(q: string, followups: FollowUp[], recordings: Recording[
       const moved = clash === "moved" && e.id === "dana";
       const time = moved ? "moved to Tuesday 3:30 – 4:15 PM" : span(e);
       const status = moved ? "" : e.end <= NOW ? " (already happened)" : "";
-      const ppl = e.people.filter((p) => p !== "Jordan Miles").join(", ");
+      const ppl = e.people.filter((p) => p !== "Frankie Miles").join(", ");
       return `- ${time}: ${e.title} ${where(e.place)}${ppl ? `, with ${ppl}` : ""}${status}. ${e.detail}.${e.notes ? " Notes: " + e.notes.join("; ") + "." : ""}`;
     })
     .join("\n");
@@ -141,11 +141,11 @@ export function context(q: string, followups: FollowUp[], recordings: Recording[
       ? "The 1:1 with Dana (3:30) overlaps the dentist (3:45). Both are free Tuesday at 3:30."
       : clash === "moved"
         ? "The 1:1 with Dana was moved to Tuesday at 3:30, so the dentist is clear."
-        : "Jordan chose to keep both the 1:1 with Dana and the dentist, and will leave Dana at 3:40.";
+        : "Frankie chose to keep both the 1:1 with Dana and the dentist, and will leave Dana at 3:40.";
 
   const open = followups
     .filter((f) => !f.done)
-    .map((f) => `- ${f.who === "you" ? "Jordan owes" : "Waiting on someone else"}: ${f.text} (due ${f.due}; from ${f.heard ?? "the app"})`)
+    .map((f) => `- ${f.who === "you" ? "Frankie owes" : "Waiting on someone else"}: ${f.text} (due ${f.due}; from ${f.heard ?? "the app"})`)
     .join("\n");
 
   const lines = recordings
@@ -157,11 +157,11 @@ export function context(q: string, followups: FollowUp[], recordings: Recording[
     .join("\n");
 
   const people = Object.entries(roles)
-    .map(([n, r]) => `- ${n}: ${r.replace(/^your /, "Jordan's ")}`)
+    .map(([n, r]) => `- ${n}: ${r.replace(/^your /, "Frankie's ")}`)
     .join("\n");
 
-  const system = `You are Pinpoint, a personal assistant that lives on a wearable pin and the user's phone. The user is Jordan Miles. It is Monday, November 16, 2026, 2:06 PM.
-Answer in one to three short, friendly sentences, speaking to Jordan as "you". Use only the facts below. If the facts don't cover the question, say you haven't heard or read anything about it yet. Never invent names, times or numbers. Use plain text, no lists or markdown.
+  const system = `You are Pinpoint, a personal assistant that lives on a wearable pin and the user's phone. The user is Frankie Miles. It is Monday, November 16, 2026, 2:06 PM.
+Answer in one to three short, friendly sentences, speaking to Frankie as "you". Use only the facts below. If the facts don't cover the question, say you haven't heard or read anything about it yet. Never invent names, times or numbers. Use plain text, no lists or markdown.
 
 TODAY'S SCHEDULE
 ${schedule}

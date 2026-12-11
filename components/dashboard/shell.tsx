@@ -47,10 +47,10 @@ function PinCard() {
           when: "Today, 2:06 PM",
           length: `0:${String(Math.max(4, secs)).padStart(2, "0")}`,
           place: "Hallway",
-          people: ["Jordan Miles"],
+          people: ["Frankie Miles"],
           summary: "Book a room for Thursday’s renewal walkthrough with Dana.",
           lines: [
-            { who: "Jordan Miles", at: "2:06", text: "Remind me to book a room for Thursday’s renewal walkthrough with Dana.", tag: "Follow-Up" as const },
+            { who: "Frankie Miles", at: "2:06", text: "Remind me to book a room for Thursday’s renewal walkthrough with Dana.", tag: "Follow-Up" as const },
           ],
         },
         ...s.recordings,

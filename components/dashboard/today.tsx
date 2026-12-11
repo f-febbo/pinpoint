@@ -396,7 +396,7 @@ export function TodayView() {
   const owed = followups.filter((f) => f.who === "you" && !f.done);
   return (
     <div className="mx-auto max-w-[1180px] px-4 pt-8 sm:px-8 lg:pt-12">
-      <PageHead title="good afternoon, jordan" sub="Monday, November 16, 2:06 PM" />
+      <PageHead title="good afternoon, frankie" sub="Monday, November 16, 2:06 PM" />
 
       <div className="grid gap-5 xl:grid-cols-[1fr_360px]">
         <div className="min-w-0 space-y-5">
