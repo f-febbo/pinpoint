@@ -4,7 +4,7 @@ import { motion } from "motion/react";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/landing/brands";
 import { Mark } from "@/components/landing/mark";
-import { people, type Source } from "./data";
+import { avatars, people, type Source } from "./data";
 
 export const ease = [0.23, 1, 0.32, 1] as const;
 export const easeInOut = [0.77, 0, 0.175, 1] as const;
@@ -39,12 +39,19 @@ export function SourceIcon({ source, size = "size-8" }: { source: Source; size?:
   );
 }
 
+const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const tints = ["bg-[#b9a7f5]/25 text-[#d6ccff]", "bg-[#86d4b0]/25 text-[#b2ecd0]", "bg-[#8ab4f8]/25 text-[#c0d6fc]", "bg-[#f29a9a]/25 text-[#ffc4c4]"];
 export function Avatar({ name, size = "size-7" }: { name: string; size?: string }) {
+  const pic = avatars[name];
+  if (pic)
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={`${base}/avatars/${pic}.svg`} alt={name} title={name} className={`${size} shrink-0 rounded-full ring-2 ring-[#14161c]`} draggable={false} />
+    );
   const initials = people[name] ?? name.slice(0, 2).toUpperCase();
   const t = tints[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % tints.length];
   return (
-    <span title={name} className={`grid ${size} shrink-0 place-items-center rounded-full font-semibold tracking-[-0.02em] ring-2 ring-[#14161c] ${size.includes("6") ? "text-[9px]" : "text-[11px]"} ${t}`}>
+    <span title={name} className={`grid ${size} shrink-0 place-items-center rounded-full text-[10px] font-semibold ring-2 ring-[#14161c] ${t}`}>
       {initials}
     </span>
   );
