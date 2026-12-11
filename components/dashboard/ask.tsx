@@ -4,16 +4,15 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Mark } from "@/components/landing/mark";
 import { answer, context } from "./answer";
-import { generate, load, useModel } from "./local-model";
+import { generate, load, suggest, useModel, useSuggestions } from "./local-model";
 import { suggestions } from "./data";
 import { useApp } from "./store";
 import { PageHead } from "./shell";
-import { Icon, Panel, SourceIcon, ease } from "./ui";
+import { Icon, SourceIcon, ease } from "./ui";
 
-/** Shows where answers come from, and lets you start the on-device model. */
+/** Where answers come from. */
 function ModelChip() {
   const m = useModel();
-  if (m.kind === "checking") return null;
   if (m.kind === "ready")
     return (
       <span className="flex items-center gap-2 rounded-full border border-[#34c759]/30 bg-[#34c759]/10 px-3 py-1.5 text-[13px] font-medium text-[#8ee6a8]">
@@ -21,46 +20,57 @@ function ModelChip() {
           <span className="pulse-ring absolute size-2 rounded-full bg-[#34c759]" />
           <span className="size-2 rounded-full bg-[#34c759]" />
         </span>
-        Llama 3.2 running on this device
+        Running on this device
       </span>
     );
-  if (m.kind === "loading")
+  if (m.kind === "error")
     return (
-      <div className="w-[260px]">
-        <div className="flex justify-between text-[12px] text-white/60">
-          <span>Loading on-device model</span>
-          <span className="tabular-nums">{Math.round(m.progress * 100)}%</span>
-        </div>
-        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/10">
-          <motion.div className="h-full rounded-full bg-blue-soft" initial={false} animate={{ width: `${Math.max(3, m.progress * 100)}%` }} transition={{ duration: 0.3, ease }} />
-        </div>
-      </div>
-    );
-  if (m.kind === "idle" || m.kind === "error")
-    return (
-      <motion.button
-        type="button"
-        whileTap={{ scale: 0.97 }}
-        onClick={load}
-        title="Downloads Llama 3.2 1B once (about 700 MB), then answers privately on this device."
-        className="flex items-center gap-2.5 rounded-[14px] bg-white/[0.08] px-3.5 py-2 text-[13px] font-semibold transition-colors hover:bg-white/[0.14]"
-      >
-        <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
-          <rect x="6.5" y="2.5" width="11" height="19" rx="2.8" />
-          <path d="M10.5 18.5h3" strokeLinecap="round" />
-        </svg>
-        <span className="text-left leading-tight">
-          <span className="block">{m.kind === "error" ? "Try the on-device model again" : "Run AI on this device"}</span>
-          <span className="block text-[11px] font-normal text-white/50">{m.kind === "idle" && m.cached ? "Already downloaded" : "One-time 700 MB download, stays private"}</span>
-        </span>
+      <motion.button type="button" whileTap={{ scale: 0.97 }} onClick={load} className="rounded-full bg-white/[0.08] px-3.5 py-1.5 text-[13px] font-semibold hover:bg-white/[0.14]">
+        Retry on-device model
       </motion.button>
     );
-  return <span className="text-[13px] text-white/50">{m.reason} Using quick search.</span>;
+  if (m.kind === "unsupported") return <span className="max-w-[260px] text-right text-[13px] text-white/50">{m.reason} Using quick search.</span>;
+  return null;
+}
+
+/** Placeholder cards while Pinpoint gets ready. */
+function Skeleton({ label, progress }: { label: string; progress?: number }) {
+  return (
+    <div aria-busy="true" aria-live="polite">
+      <div className="grid gap-2 sm:grid-cols-2">
+        {[0.72, 0.55, 0.64, 0.8].map((w, i) => (
+          <div key={i} className="rounded-[16px] border border-white/[0.06] bg-white/[0.02] p-4">
+            <div className="skeleton h-3.5 rounded-full" style={{ width: `${w * 100}%`, animationDelay: `${i * 0.12}s` }} />
+            <div className="skeleton mt-2.5 h-3.5 rounded-full" style={{ width: `${w * 55}%`, animationDelay: `${i * 0.12 + 0.06}s` }} />
+          </div>
+        ))}
+      </div>
+      <div className="mt-4 flex items-center gap-3 text-[13px] text-white/55">
+        <span>{label}</span>
+        {progress !== undefined && (
+          <>
+            <span className="h-1 w-28 overflow-hidden rounded-full bg-white/10">
+              <motion.span className="block h-full rounded-full bg-blue-soft" initial={false} animate={{ width: `${Math.max(4, progress * 100)}%` }} transition={{ duration: 0.3, ease }} />
+            </span>
+            <span className="tabular-nums">{Math.round(progress * 100)}%</span>
+          </>
+        )}
+      </div>
+    </div>
+  );
 }
 
 export function AskView() {
   const { turns, setTurns, followups, recordings, clash } = useApp();
   const model = useModel();
+  const written = useSuggestions();
+  const pending = model.kind === "checking" || model.kind === "idle" || model.kind === "loading" || (model.kind === "ready" && !written);
+  const shown = written ?? suggestions;
+
+  // once the model is up, have it write the suggestions for Frankie's day
+  useEffect(() => {
+    if (model.kind === "ready") suggest(context("", followups, recordings, clash).system, suggestions);
+  }, [model.kind, followups, recordings, clash]);
   const [draft, setDraft] = useState("");
   const end = useRef<HTMLDivElement>(null);
   const nextId = useRef(turns.length + 1);
@@ -87,7 +97,7 @@ export function AskView() {
 
   const ask = (q: string) => {
     const text = q.trim();
-    if (!text || busy) return;
+    if (!text || busy || pending) return;
     const id = nextId.current++;
     const patch = (p: Partial<(typeof turns)[number]>) => setTurns((ts) => ts.map((t) => (t.id === id ? { ...t, ...p } : t)));
     setTurns((ts) => [...ts, { id, q: text, a: null, shown: 0, searching: true, by: model.kind === "ready" ? "model" : "search" }]);
@@ -113,11 +123,15 @@ export function AskView() {
       <PageHead title="ask pinpoint" sub="Ask about anything you heard, read or scheduled." aside={<ModelChip />} />
 
       <div className="flex-1 space-y-6 pb-6">
-        {turns.length === 0 && (
-          <Panel className="p-6">
-            <p className="text-[15px] text-white/70">Try one of these:</p>
-            <div className="mt-4 grid gap-2 sm:grid-cols-2">
-              {suggestions.map((s, i) => (
+        {turns.length === 0 &&
+          (pending ? (
+            <Skeleton
+              label={model.kind === "ready" ? "Writing suggestions for your day" : "Starting Pinpoint on this device"}
+              progress={model.kind === "loading" ? model.progress : undefined}
+            />
+          ) : (
+            <div className="grid gap-2 sm:grid-cols-2">
+              {shown.map((s, i) => (
                 <motion.button
                   key={s}
                   type="button"
@@ -131,8 +145,7 @@ export function AskView() {
                 </motion.button>
               ))}
             </div>
-          </Panel>
-        )}
+          ))}
 
         {turns.map((t) => {
           const words = t.a ? t.a.a.split(" ") : [];
@@ -150,13 +163,15 @@ export function AskView() {
                 </p>
                 <AnimatePresence mode="wait" initial={false}>
                   {t.searching ? (
-                    <motion.p key="s" className="mt-3 flex items-center gap-2.5 text-[14px] text-white/60" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.12 } }}>
-                      <span className="flex h-4 items-center gap-[3px]">
-                        {[0, 1, 2, 3].map((i) => (
-                          <motion.span key={i} className="w-[3px] rounded-full bg-blue-soft" animate={{ height: [4, 14, 4] }} transition={{ duration: 0.7, repeat: Infinity, delay: i * 0.1 }} />
-                        ))}
-                      </span>
-                      {t.by === "model" ? "Thinking on this device" : "Searching your conversations and apps"}
+                    <motion.p key="s" role="status" aria-label="Pinpoint is working" className="mt-4 flex h-5 items-center gap-1.5" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.12 } }}>
+                      {[0, 1, 2].map((i) => (
+                        <motion.span
+                          key={i}
+                          className="size-2 rounded-full bg-white/70"
+                          animate={{ y: [0, -5, 0], opacity: [0.45, 1, 0.45] }}
+                          transition={{ duration: 0.9, repeat: Infinity, ease: "easeInOut", delay: i * 0.15 }}
+                        />
+                      ))}
                     </motion.p>
                   ) : (
                     <motion.div key="a" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
@@ -200,14 +215,15 @@ export function AskView() {
             ref={input}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            placeholder="What did we decide about…"
+            placeholder={pending ? "Getting ready…" : "What did we decide about…"}
+            disabled={pending}
             autoComplete="off"
             className="min-w-0 flex-1 bg-transparent py-2 text-[16px] outline-none placeholder:text-white/35 focus-visible:outline-none"
           />
           <motion.button
             type="submit"
             whileTap={{ scale: 0.92 }}
-            disabled={!draft.trim() || busy}
+            disabled={!draft.trim() || busy || pending}
             aria-label="Ask"
             className="grid size-10 place-items-center rounded-full bg-blue text-white transition-opacity disabled:opacity-30"
           >
