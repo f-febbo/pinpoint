@@ -10,6 +10,89 @@ import { Button, Faces, Icon, Panel, SourceIcon, Switch, ease, easeInOut } from 
 
 /* ---------- follow-ups ---------- */
 
+// the app's "today" is Monday, November 16, 2026
+const TODAY = new Date(2026, 10, 16);
+const label = (d: Date) => {
+  const diff = Math.round((d.getTime() - TODAY.getTime()) / 86400000);
+  if (diff === 0) return "Today";
+  if (diff === 1) return "Tomorrow";
+  return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+};
+const plus = (n: number) => new Date(2026, 10, 16 + n);
+const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+/** Due-date picker: quick choices plus a calendar, opening from its button. */
+function DuePicker({ value, onChange }: { value: Date | null; onChange: (d: Date | null) => void }) {
+  const [open, setOpen] = useState(false);
+  const quick: [string, Date | null][] = [
+    ["Today", plus(0)],
+    ["Tomorrow", plus(1)],
+    ["This Friday", plus(4)],
+    ["Next Week", plus(7)],
+    ["No Date", null],
+  ];
+  return (
+    <div className="relative">
+      <motion.button
+        type="button"
+        whileTap={{ scale: 0.97 }}
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        className={`flex items-center gap-2 rounded-full px-3 py-2 text-[13px] font-medium transition-colors ${value ? "bg-blue/20 text-blue-soft" : "bg-white/[0.07] text-white/70 hover:bg-white/[0.12]"}`}
+      >
+        <Icon.today className="size-4" />
+        {value ? label(value) : "Due date"}
+      </motion.button>
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            role="dialog"
+            aria-label="Choose a due date"
+            initial={{ opacity: 0, scale: 0.95, y: -4 }}
+            animate={{ opacity: 1, scale: 1, y: 0, transition: { duration: 0.18, ease } }}
+            exit={{ opacity: 0, scale: 0.95, y: -4, transition: { duration: 0.14 } }}
+            style={{ transformOrigin: "top right" }}
+            className="absolute right-0 top-[calc(100%+8px)] z-20 w-[240px] rounded-[18px] border border-white/[0.12] bg-[rgba(30,34,46,0.97)] p-2 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.9)] backdrop-blur-2xl"
+          >
+            {quick.map(([l, d], i) => (
+              <motion.button
+                key={l}
+                type="button"
+                initial={{ opacity: 0, y: -2 }}
+                animate={{ opacity: 1, y: 0, transition: { delay: i * 0.03 } }}
+                onClick={() => {
+                  onChange(d);
+                  setOpen(false);
+                }}
+                className="flex w-full items-center justify-between rounded-[12px] px-3 py-2 text-left text-[14px] hover:bg-white/[0.07]"
+              >
+                {l}
+                <span className="text-[12px] text-white/45">{d ? d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) : ""}</span>
+              </motion.button>
+            ))}
+            <label className="mt-1 flex items-center justify-between gap-2 border-t border-white/[0.08] px-3 pb-1 pt-2.5 text-[13px] text-white/60">
+              Pick a date
+              <input
+                type="date"
+                min={iso(TODAY)}
+                value={value ? iso(value) : ""}
+                onChange={(e) => {
+                  if (!e.target.value) return;
+                  const [y, m, d] = e.target.value.split("-").map(Number);
+                  onChange(new Date(y, m - 1, d));
+                  setOpen(false);
+                }}
+                className="rounded-[8px] bg-white/[0.08] px-2 py-1 text-[13px] text-white [color-scheme:dark]"
+              />
+            </label>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
 function Row({ f }: { f: FollowUp }) {
   const { set, toast } = useApp();
   const toggle = () => {
@@ -34,7 +117,7 @@ function Row({ f }: { f: FollowUp }) {
         <span className={`block text-[15px] font-medium transition-colors ${f.done ? "text-white/40 line-through" : ""}`}>{f.text}</span>
         {f.heard && <span className="block truncate text-[13px] text-white/50">{f.heard}</span>}
       </span>
-      <span className={`shrink-0 rounded-full px-2.5 py-1 text-[12px] font-medium ${f.due === "Today" || f.due.startsWith("Before") ? "bg-blue/20 text-blue-soft" : "bg-white/[0.06] text-white/60"}`}>{f.due}</span>
+      <span className={`shrink-0 rounded-full px-2.5 py-1 text-[12px] font-medium ${f.due === "Today" || f.due === "Tomorrow" || f.due.startsWith("Before") ? "bg-blue/20 text-blue-soft" : "bg-white/[0.06] text-white/60"}`}>{f.due}</span>
     </motion.li>
   );
 }
@@ -42,6 +125,7 @@ function Row({ f }: { f: FollowUp }) {
 export function FollowUpsView() {
   const { followups, set, toast } = useApp();
   const [draft, setDraft] = useState("");
+  const [due, setDue] = useState<Date | null>(null);
   const mine = followups.filter((f) => f.who === "you" && !f.done);
   const theirs = followups.filter((f) => f.who === "them" && !f.done);
   const done = followups.filter((f) => f.done);
@@ -50,9 +134,11 @@ export function FollowUpsView() {
     e.preventDefault();
     const text = draft.trim();
     if (!text) return;
-    set((s) => ({ followups: [{ id: `u${Date.now()}`, text, due: "No date", who: "you", source: "pinpoint", heard: "Added by you" }, ...s.followups] }));
+    const when = due ? label(due) : "No date";
+    set((s) => ({ followups: [{ id: `u${Date.now()}`, text, due: when, who: "you", source: "pinpoint", heard: "Added by you" }, ...s.followups] }));
     setDraft("");
-    toast({ title: "Follow-Up Added", body: text });
+    setDue(null);
+    toast({ title: "Follow-Up Added", body: due ? `${text}, due ${when === "Today" || when === "Tomorrow" ? when.toLowerCase() : when}.` : text });
   };
 
   return (
@@ -65,6 +151,7 @@ export function FollowUpsView() {
           Add a follow-up
         </label>
         <input id="fu-input" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Add a follow-up" className="min-w-0 flex-1 bg-transparent py-2 text-[15px] outline-none placeholder:text-white/35 focus-visible:outline-none" />
+        <DuePicker value={due} onChange={setDue} />
         <Button type="submit" disabled={!draft.trim()}>
           Add
         </Button>
