@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { festive, useFestive } from "@/lib/festive";
 import { Mark } from "./mark";
@@ -114,6 +115,10 @@ export function Nav() {
         <div className="relative flex items-center gap-2">
           <Halo />
           <Surprise />
+          <Link href="/dashboard" className="press hidden text-[0.95rem] font-medium text-white transition-opacity hover:opacity-70 sm:inline">
+            Open App
+          </Link>
+          <span aria-hidden className="mx-1 hidden h-4 w-px bg-white/20 sm:block" />
           <a href="#feedback" className="press text-[0.95rem] font-medium text-white transition-opacity hover:opacity-70">
             Give Feedback
           </a>
@@ -140,6 +145,11 @@ export function Nav() {
               </a>
             </li>
           ))}
+          <li>
+            <Link href="/dashboard" onClick={() => setOpen(false)} className="block py-4 text-lg font-medium text-white">
+              Open App
+            </Link>
+          </li>
         </ul>
       )}
     </header>
