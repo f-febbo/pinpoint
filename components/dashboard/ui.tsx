@@ -69,11 +69,11 @@ export function Faces({ names, size }: { names: string[]; size?: string }) {
 export function Panel({ children, className = "", title, aside }: { children: ReactNode; className?: string; title?: ReactNode; aside?: ReactNode }) {
   return (
     <section
-      className={`rounded-[22px] border border-white/[0.08] bg-[#14161c]/95 shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_2px_4px_rgba(0,0,0,0.3),0_30px_60px_-30px_rgba(0,0,0,0.8)] ${className}`}
+      className={`rounded-[16px] border border-white/[0.07] bg-[#101219] shadow-[inset_0_1px_0_rgba(255,255,255,0.03),0_1px_2px_rgba(0,0,0,0.3),0_20px_40px_-24px_rgba(0,0,0,0.7)] ${className}`}
     >
       {title && (
-        <header className="flex items-center justify-between gap-3 px-5 pt-5">
-          <h2 className="text-[17px] font-semibold tracking-[-0.01em]">{title}</h2>
+        <header className="flex h-12 items-center justify-between gap-3 border-b border-white/[0.06] px-4">
+          <h2 className="text-[14px] font-semibold">{title}</h2>
           {aside}
         </header>
       )}
@@ -218,6 +218,11 @@ export const Icon = {
   back: ({ className = "size-4" }: IP) => (
     <svg viewBox="0 0 24 24" className={className} aria-hidden {...st} strokeWidth={2}>
       <path d="M14.5 6l-6 6 6 6" />
+    </svg>
+  ),
+  chevron: ({ className = "size-4" }: IP) => (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden {...st} strokeWidth={2}>
+      <path d="M6 9.5l6 6 6-6" />
     </svg>
   ),
   plus: ({ className = "size-4" }: IP) => (

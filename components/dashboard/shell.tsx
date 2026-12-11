@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Mark } from "@/components/landing/mark";
 import { Wordmark } from "@/components/landing/wordmark";
 import { useApp, type View } from "./store";
-import { Battery, Icon, SourceIcon, ease } from "./ui";
+import { Avatar, Battery, Icon, SourceIcon, ease } from "./ui";
 
 const nav: { id: View; label: string; icon: keyof typeof Icon }[] = [
   { id: "today", label: "Today", icon: "today" },
@@ -65,7 +65,7 @@ function PinCard() {
   };
 
   return (
-    <div className="rounded-[16px] border border-white/[0.08] bg-white/[0.03] p-3.5">
+    <div className="rounded-[12px] border border-white/[0.07] bg-white/[0.025] p-3">
       <div className="flex items-center justify-between">
         <span className="flex items-center gap-2 text-[13px] font-medium">
           <span className="relative grid size-2 place-items-center">
@@ -79,7 +79,7 @@ function PinCard() {
           82%
         </span>
       </div>
-      <p className="mt-1 text-[12px] text-white/45">{rec !== null ? "Recording a note…" : listening ? "Listening for what matters" : "Listening paused"}</p>
+      <p className="mt-0.5 text-[12px] text-white/45">{rec !== null ? "Recording a note…" : listening ? "Listening for what matters" : "Listening paused"}</p>
 
       <div className="mt-3 flex gap-2">
         <motion.button
@@ -87,7 +87,7 @@ function PinCard() {
           whileTap={{ scale: 0.97 }}
           disabled={!listening}
           onClick={() => (rec === null ? (setRec(Date.now()), setNow(Date.now())) : stop())}
-          className={`flex flex-1 items-center justify-center gap-2 rounded-full py-2 text-[13px] font-semibold transition-colors disabled:opacity-40 ${
+          className={`flex flex-1 items-center justify-center gap-2 rounded-full py-1.5 text-[13px] font-semibold transition-colors disabled:opacity-40 ${
             rec !== null ? "bg-[#ff6f7d] text-white" : "bg-white text-bg hover:bg-white/90"
           }`}
         >
@@ -164,21 +164,70 @@ function Toasts() {
   );
 }
 
+const titles: Record<View, string> = { today: "Today", ask: "Ask Pinpoint", followups: "Follow-Ups", recordings: "Recordings", settings: "Settings" };
+
+/** Sticky bar over every page: where you are, and a shortcut to ask anything. */
+function TopBar() {
+  const { view, go } = useApp();
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        go("ask");
+      }
+    };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [go]);
+  return (
+    <header className="sticky top-0 z-30 hidden h-14 items-center justify-between gap-4 border-b border-white/[0.07] bg-bg/80 px-6 backdrop-blur-xl lg:flex">
+      <h1 className="flex items-baseline gap-3 text-[15px] font-semibold">
+        {titles[view]}
+        {view === "today" && <span className="text-[13px] font-normal tabular-nums text-white/45">Monday, Nov 16</span>}
+      </h1>
+      {view !== "ask" && (
+        <motion.button
+          type="button"
+          whileTap={{ scale: 0.97 }}
+          onClick={() => go("ask")}
+          className="flex w-[280px] items-center gap-2.5 rounded-[10px] border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-[13px] text-white/45 transition-colors hover:border-white/15 hover:text-white/70"
+        >
+          <Icon.search className="size-3.5" />
+          Ask anything
+          <kbd className="ml-auto rounded-[5px] border border-white/10 px-1.5 font-sans text-[11px] text-white/40">⌘K</kbd>
+        </motion.button>
+      )}
+    </header>
+  );
+}
+
+function Account() {
+  const { go } = useApp();
+  return (
+    <button type="button" onClick={() => go("settings")} className="flex w-full items-center gap-2.5 rounded-[10px] px-2 py-2 text-left hover:bg-white/[0.05]">
+      <Avatar name="Frankie Miles" size="size-7" />
+      <span className="min-w-0 flex-1 leading-tight">
+        <span className="block truncate text-[13px] font-medium">Frankie Miles</span>
+        <span className="block text-[12px] text-white/45">Personal</span>
+      </span>
+    </button>
+  );
+}
+
 export function Shell({ children }: { children: ReactNode }) {
   const { view, go } = useApp();
   return (
     <div className="app-type min-h-svh bg-bg text-white">
-      <div aria-hidden className="pointer-events-none fixed inset-0 bg-[radial-gradient(50%_40%_at_70%_0%,rgba(46,107,255,0.12),transparent_70%)]" />
       <Toasts />
 
       {/* sidebar (desktop) */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[260px] flex-col border-r border-white/[0.07] bg-[#080a12]/90 p-4 backdrop-blur lg:flex">
-        <Link href="/" className="flex items-center gap-2.5 px-2 pb-6 pt-2 text-[1.2rem]" aria-label="pinpoint, back to the website">
-          <Mark className="size-6" />
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[240px] flex-col border-r border-white/[0.07] bg-[#07090f] p-3 lg:flex">
+        <Link href="/" className="flex h-10 items-center gap-2 px-2 text-[1.1rem]" aria-label="pinpoint home">
+          <Mark className="size-5" />
           <Wordmark />
         </Link>
         <LayoutGroup id="side">
-          <nav aria-label="App" className="space-y-0.5">
+          <nav aria-label="App" className="mt-4 space-y-px">
             {nav.map((n) => {
               const I = Icon[n.icon];
               const on = view === n.id;
@@ -188,17 +237,17 @@ export function Shell({ children }: { children: ReactNode }) {
                   type="button"
                   onClick={() => go(n.id)}
                   aria-current={on ? "page" : undefined}
-                  className={`relative flex w-full items-center gap-3 rounded-[12px] px-3 py-2.5 text-[14px] transition-colors ${on ? "text-white" : "text-white/60 hover:text-white"}`}
+                  className={`relative flex w-full items-center gap-2.5 rounded-[9px] px-2.5 py-[7px] text-[13.5px] transition-colors ${on ? "text-white" : "text-white/55 hover:text-white"}`}
                 >
                   {on && (
                     <motion.span
                       layoutId="side-on"
-                      className="absolute inset-0 rounded-[12px] bg-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]"
+                      className="absolute inset-0 rounded-[9px] bg-white/[0.07] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
                       transition={{ duration: 0.3, ease: [0.77, 0, 0.175, 1] }}
                     />
                   )}
                   <span className="relative">
-                    <I />
+                    <I className="size-[17px]" />
                   </span>
                   <span className="relative">{n.label}</span>
                   <span className="relative ml-auto">
@@ -209,41 +258,47 @@ export function Shell({ children }: { children: ReactNode }) {
             })}
           </nav>
         </LayoutGroup>
-        <div className="mt-auto space-y-3">
+        <div className="mt-auto space-y-2">
           <PinCard />
+          <div className="border-t border-white/[0.06] pt-2">
+            <Account />
+          </div>
         </div>
       </aside>
 
       {/* top bar (phones) */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-white/[0.07] bg-bg/85 px-4 py-3 backdrop-blur-xl lg:hidden">
-        <Link href="/" className="flex items-center gap-2 text-[1.1rem]" aria-label="pinpoint, back to the website">
-          <Mark className="size-5" />
-          <Wordmark />
-        </Link>
-        <span className="flex items-center gap-1.5 text-[12px] text-white/60">
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-white/[0.07] bg-bg/85 px-4 backdrop-blur-xl lg:hidden">
+        <span className="flex items-center gap-2.5 text-[15px] font-semibold">
+          <Link href="/" aria-label="pinpoint home">
+            <Mark className="size-5" />
+          </Link>
+          {titles[view]}
+        </span>
+        <span className="flex items-center gap-1.5 text-[12px] tabular-nums text-white/60">
           <span className="size-1.5 rounded-full bg-[#34c759]" />
-          Pin Connected
+          Pin, 82%
         </span>
       </header>
 
-      <main className="relative pb-28 lg:ml-[260px] lg:pb-12">
+      <main className="relative pb-28 lg:ml-[240px] lg:pb-10">
+        <TopBar />
         <AnimatePresence mode="wait">
           <motion.div
             key={view}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0, transition: { duration: 0.25, ease } }}
-            exit={{ opacity: 0, transition: { duration: 0.12 } }}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0, transition: { duration: 0.22, ease } }}
+            exit={{ opacity: 0, transition: { duration: 0.1 } }}
           >
             {children}
           </motion.div>
         </AnimatePresence>
-        <div className="mx-auto max-w-[1180px] px-4 pt-6 sm:px-8 lg:hidden">
+        <div className="mx-auto max-w-[1320px] px-4 pt-6 sm:px-6 lg:hidden">
           <PinCard />
         </div>
       </main>
 
       {/* tab bar (phones) */}
-      <nav aria-label="App" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-white/[0.08] bg-[#080a12]/95 px-1 pb-[max(env(safe-area-inset-bottom),8px)] pt-2 backdrop-blur-xl lg:hidden">
+      <nav aria-label="App" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-white/[0.08] bg-[#07090f]/95 px-1 pb-[max(env(safe-area-inset-bottom),8px)] pt-2 backdrop-blur-xl lg:hidden">
         {nav.map((n) => {
           const I = Icon[n.icon];
           const on = view === n.id;
@@ -255,18 +310,6 @@ export function Shell({ children }: { children: ReactNode }) {
           );
         })}
       </nav>
-    </div>
-  );
-}
-
-export function PageHead({ title, sub, aside }: { title: string; sub: string; aside?: ReactNode }) {
-  return (
-    <div className="flex flex-wrap items-end justify-between gap-4 pb-6">
-      <div>
-        <h1 className="display text-[clamp(2rem,3.4vw,3rem)]">{title}</h1>
-        <p className="mt-2 text-[15px] text-white/60">{sub}</p>
-      </div>
-      {aside}
     </div>
   );
 }
