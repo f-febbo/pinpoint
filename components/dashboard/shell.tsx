@@ -167,7 +167,7 @@ function Toasts() {
 export function Shell({ children }: { children: ReactNode }) {
   const { view, go } = useApp();
   return (
-    <div className="demo min-h-svh bg-bg text-white">
+    <div className="app-type min-h-svh bg-bg text-white">
       <div aria-hidden className="pointer-events-none fixed inset-0 bg-[radial-gradient(50%_40%_at_70%_0%,rgba(46,107,255,0.12),transparent_70%)]" />
       <Toasts />
 
@@ -211,9 +211,6 @@ export function Shell({ children }: { children: ReactNode }) {
         </LayoutGroup>
         <div className="mt-auto space-y-3">
           <PinCard />
-          <Link href="/" className="block px-2 text-[13px] text-white/45 transition-colors hover:text-white">
-            Back to pinpoint.com
-          </Link>
         </div>
       </aside>
 

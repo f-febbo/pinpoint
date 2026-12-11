@@ -63,10 +63,13 @@ body {
   color: var(--color-bg);
 }
 
-:focus-visible {
-  outline: 2px solid var(--color-orange);
-  outline-offset: 3px;
-  border-radius: 6px;
+/* in the base layer, so a component's own focus style can replace it */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-orange);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
 }
 
 /* ---------- type ---------- */
@@ -266,4 +269,15 @@ body {
 /* inputs inside app surfaces show focus on their container instead of the global ring */
 .demo input:focus-visible,
 .demo textarea:focus-visible,
-.demo select:focus-visible { outline: none; }
+.demo select:focus-visible,
+.app-type input:focus-visible { outline: none; }
+
+/* the app: a lighter, sleeker setting of Switzer */
+.app-type { font-weight: 400; letter-spacing: -0.003em; }
+.app-type .font-medium { font-weight: 480; }
+.app-type .font-semibold { font-weight: 560; letter-spacing: -0.012em; }
+.app-type h1, .app-type h2 { letter-spacing: -0.02em; }
+
+/* horizontal scrollers: smooth, with the bar hidden */
+.rail { scroll-behavior: smooth; scrollbar-width: none; -ms-overflow-style: none; overscroll-behavior-x: contain; }
+.rail::-webkit-scrollbar { display: none; }
