@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import type { MLCEngineInterface } from "@mlc-ai/web-llm";
 
 /**
- * The on-device language model (Llama 3.2 1B via WebLLM + WebGPU).
+ * The on-device language model (Qwen 2.5 0.5B via WebLLM + WebGPU, about 280 MB).
  * Nothing is sent anywhere: the weights download once, then everything runs on
  * this device. Shared across the app so it survives switching tabs.
  */
@@ -16,8 +16,8 @@ export type ModelStatus =
   | { kind: "ready" }
   | { kind: "error"; message: string };
 
-const F16 = "Llama-3.2-1B-Instruct-q4f16_1-MLC";
-const F32 = "Llama-3.2-1B-Instruct-q4f32_1-MLC";
+const F16 = "Qwen2.5-0.5B-Instruct-q4f16_1-MLC";
+const F32 = "Qwen2.5-0.5B-Instruct-q4f32_1-MLC";
 
 let status: ModelStatus = { kind: "checking" };
 let engine: MLCEngineInterface | null = null;
@@ -42,7 +42,7 @@ async function check() {
     const { hasModelInCache } = await import("@mlc-ai/web-llm");
     const cached = await hasModelInCache(model).catch(() => false);
     emit({ kind: "idle", cached });
-    if (cached) load(); // already downloaded once: just start it
+    load(); // start right away, so it's usually ready by the time you open Ask
   } catch {
     emit({ kind: "unsupported", reason: "This device can’t run on-device models." });
   }
@@ -64,8 +64,59 @@ export async function load() {
   }
 }
 
+/* ---------- suggested questions, written by the model ---------- */
+
+let suggestions: string[] | null = null;
+let suggesting = false;
+const sugSubs = new Set<() => void>();
+
+/** Asks the model for the questions Frankie would most likely ask right now. Runs once. */
+export async function suggest(system: string, fallback: string[]) {
+  if (suggestions || suggesting) return;
+  suggesting = true;
+  const done = (list: string[]) => {
+    suggestions = list;
+    sugSubs.forEach((f) => f());
+  };
+  const timer = setTimeout(() => done(fallback), 20000); // never leave the skeleton up forever
+  try {
+    const raw = await generate(
+      system.replace(/Answer in one to three[\s\S]*?markdown\./, "Follow the instruction exactly."),
+      "Write the 4 questions Frankie is most likely to ask you right now, based only on the facts above. Each one short (under 9 words), specific, and ending with a question mark. One per line, no numbering.",
+      () => {},
+      { temperature: 0.7, max_tokens: 120 },
+    );
+    const list = raw
+      .split("\n")
+      .map((l) => l.replace(/^[\s\-*\d.)"]+|["\s]+$/g, "").trim())
+      .filter((l) => l.endsWith("?") && l.length > 8 && l.length <= 70);
+    const uniq = [...new Set(list)].slice(0, 4);
+    clearTimeout(timer);
+    if (!suggestions) done(uniq.length >= 3 ? [...uniq, ...fallback].slice(0, 4) : fallback);
+  } catch {
+    clearTimeout(timer);
+    if (!suggestions) done(fallback);
+  }
+}
+
+export function useSuggestions() {
+  return useSyncExternalStore(
+    (f) => {
+      sugSubs.add(f);
+      return () => sugSubs.delete(f);
+    },
+    () => suggestions,
+    () => null,
+  );
+}
+
 /** Streams an answer token by token. Throws if the model isn't ready. */
-export async function generate(system: string, question: string, onText: (full: string) => void) {
+export async function generate(
+  system: string,
+  question: string,
+  onText: (full: string) => void,
+  opts: { temperature?: number; max_tokens?: number } = {},
+) {
   if (!engine) throw new Error("model not ready");
   const stream = await engine.chat.completions.create({
     messages: [
@@ -73,8 +124,8 @@ export async function generate(system: string, question: string, onText: (full: 
       { role: "user", content: question },
     ],
     stream: true,
-    temperature: 0.2,
-    max_tokens: 180,
+    temperature: opts.temperature ?? 0.2,
+    max_tokens: opts.max_tokens ?? 180,
   });
   let full = "";
   for await (const chunk of stream) {

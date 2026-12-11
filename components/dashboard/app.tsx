@@ -1,6 +1,7 @@
 "use client";
 
 import { AskView } from "./ask";
+import { useModel } from "./local-model";
 import { Shell } from "./shell";
 import { AppProvider, useApp } from "./store";
 import { TodayView } from "./today";
@@ -15,9 +16,16 @@ function Current() {
   return <TodayView />;
 }
 
+/** Starts loading the on-device model the moment the app opens. */
+function ModelBoot() {
+  useModel();
+  return null;
+}
+
 export function PinpointApp() {
   return (
     <AppProvider>
+      <ModelBoot />
       <Shell>
         <Current />
       </Shell>
