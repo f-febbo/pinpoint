@@ -4,7 +4,6 @@ import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import { useState, type FormEvent } from "react";
 import { integrations } from "@/components/landing/brands";
 import { models, rules, type FollowUp } from "./data";
-import { PageHead } from "./shell";
 import { useApp } from "./store";
 import { Button, Faces, Icon, Panel, SourceIcon, Switch, ease, easeInOut } from "./ui";
 
@@ -39,10 +38,10 @@ function DuePicker({ value, onChange }: { value: Date | null; onChange: (d: Date
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-haspopup="dialog"
-        className={`flex items-center gap-2 rounded-full px-3 py-2 text-[13px] font-medium transition-colors ${value ? "bg-blue/20 text-blue-soft" : "bg-white/[0.07] text-white/70 hover:bg-white/[0.12]"}`}
+        className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors ${value ? "bg-blue/20 text-blue-soft" : "bg-white/[0.07] text-white/70 hover:bg-white/[0.12]"}`}
       >
-        <Icon.today className="size-4" />
-        {value ? label(value) : "Due date"}
+        <Icon.today className="size-3.5" />
+        {value ? label(value) : "Due Date"}
       </motion.button>
       <AnimatePresence>
         {open && (
@@ -93,14 +92,14 @@ function DuePicker({ value, onChange }: { value: Date | null; onChange: (d: Date
   );
 }
 
-function Row({ f }: { f: FollowUp }) {
+export function Row({ f }: { f: FollowUp }) {
   const { set, toast } = useApp();
   const toggle = () => {
     set((s) => ({ followups: s.followups.map((x) => (x.id === f.id ? { ...x, done: !x.done } : x)) }));
     if (!f.done) toast({ title: "Done", body: `${f.text}. Nice work.` });
   };
   return (
-    <motion.li layout initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.15 } }} transition={{ duration: 0.25, ease }} className="flex items-center gap-3 py-3">
+    <motion.li layout initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.15 } }} transition={{ duration: 0.25, ease }} className="flex items-center gap-3 py-2.5">
       <motion.button
         type="button"
         onClick={toggle}
@@ -108,27 +107,38 @@ function Row({ f }: { f: FollowUp }) {
         role="checkbox"
         aria-checked={!!f.done}
         aria-label={f.text}
-        className={`grid size-6 shrink-0 place-items-center rounded-full border-2 transition-colors ${f.done ? "border-[#34c759] bg-[#34c759] text-bg" : "border-white/30 hover:border-white/60"}`}
+        className={`grid size-5 shrink-0 place-items-center rounded-full border-[1.5px] transition-colors ${f.done ? "border-[#34c759] bg-[#34c759] text-bg" : "border-white/30 hover:border-white/60"}`}
       >
-        {f.done && <Icon.check />}
+        {f.done && <Icon.check className="size-3" />}
       </motion.button>
-      <SourceIcon source={f.source} size="size-8" />
+      <SourceIcon source={f.source} size="size-7" />
       <span className="min-w-0 flex-1">
-        <span className={`block text-[15px] font-medium transition-colors ${f.done ? "text-white/40 line-through" : ""}`}>{f.text}</span>
-        {f.heard && <span className="block truncate text-[13px] text-white/50">{f.heard}</span>}
+        <span className={`block truncate text-[14px] font-medium transition-colors ${f.done ? "text-white/40 line-through" : ""}`}>{f.text}</span>
+        {f.heard && <span className="block truncate text-[12px] text-white/45">{f.heard}</span>}
       </span>
-      <span className={`shrink-0 rounded-full px-2.5 py-1 text-[12px] font-medium ${f.due === "Today" || f.due === "Tomorrow" || f.due.startsWith("Before") ? "bg-blue/20 text-blue-soft" : "bg-white/[0.06] text-white/60"}`}>{f.due}</span>
+      <span className={`shrink-0 rounded-full px-2 py-0.5 text-[12px] font-medium tabular-nums ${f.due === "Today" || f.due === "Tomorrow" || f.due.startsWith("Before") ? "bg-blue/20 text-blue-soft" : "bg-white/[0.06] text-white/60"}`}>{f.due}</span>
     </motion.li>
   );
 }
+
+type Tab = "you" | "them" | "done";
 
 export function FollowUpsView() {
   const { followups, set, toast } = useApp();
   const [draft, setDraft] = useState("");
   const [due, setDue] = useState<Date | null>(null);
-  const mine = followups.filter((f) => f.who === "you" && !f.done);
-  const theirs = followups.filter((f) => f.who === "them" && !f.done);
-  const done = followups.filter((f) => f.done);
+  const [tab, setTab] = useState<Tab>("you");
+  const lists: Record<Tab, FollowUp[]> = {
+    you: followups.filter((f) => f.who === "you" && !f.done),
+    them: followups.filter((f) => f.who === "them" && !f.done),
+    done: followups.filter((f) => f.done),
+  };
+  const tabs: [Tab, string][] = [
+    ["you", "Waiting on You"],
+    ["them", "Waiting on Others"],
+    ["done", "Done"],
+  ];
+  const list = lists[tab];
 
   const add = (e: FormEvent) => {
     e.preventDefault();
@@ -138,59 +148,56 @@ export function FollowUpsView() {
     set((s) => ({ followups: [{ id: `u${Date.now()}`, text, due: when, who: "you", source: "pinpoint", heard: "Added by you" }, ...s.followups] }));
     setDraft("");
     setDue(null);
+    setTab("you");
     toast({ title: "Follow-Up Added", body: due ? `${text}, due ${when === "Today" || when === "Tomorrow" ? when.toLowerCase() : when}.` : text });
   };
 
   return (
-    <div className="mx-auto max-w-[860px] px-4 pt-8 sm:px-8 lg:pt-12">
-      <PageHead title="follow-ups" sub="Promises and requests, pulled out of your conversations and apps." />
-
-      <form onSubmit={add} className="mb-5 flex items-center gap-3 rounded-[20px] border border-white/[0.1] bg-[#14161c]/95 p-2 pl-4 focus-within:border-blue-soft/70">
-        <Icon.plus className="size-4 text-white/50" />
-        <label htmlFor="fu-input" className="sr-only">
-          Add a follow-up
-        </label>
-        <input id="fu-input" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Add a follow-up" className="min-w-0 flex-1 bg-transparent py-2 text-[15px] outline-none placeholder:text-white/35 focus-visible:outline-none" />
-        <DuePicker value={due} onChange={setDue} />
-        <Button type="submit" disabled={!draft.trim()}>
-          Add
-        </Button>
-      </form>
-
-      <LayoutGroup>
-        <Panel title="Waiting on You" aside={<span className="text-[13px] tabular-nums text-white/50">{mine.length}</span>}>
-          <ul className="divide-y divide-white/[0.06] px-5 pb-2 pt-1">
-            <AnimatePresence initial={false}>
-              {mine.map((f) => (
-                <Row key={f.id} f={f} />
-              ))}
-            </AnimatePresence>
-            {mine.length === 0 && <li className="py-4 text-[15px] text-white/60">All caught up.</li>}
-          </ul>
-        </Panel>
-
-        <Panel className="mt-5" title="Waiting on Others" aside={<span className="text-[13px] tabular-nums text-white/50">{theirs.length}</span>}>
-          <ul className="divide-y divide-white/[0.06] px-5 pb-2 pt-1">
-            <AnimatePresence initial={false}>
-              {theirs.map((f) => (
-                <Row key={f.id} f={f} />
-              ))}
-            </AnimatePresence>
-          </ul>
-        </Panel>
-
-        {done.length > 0 && (
-          <Panel className="mt-5" title="Done" aside={<span className="text-[13px] tabular-nums text-white/50">{done.length}</span>}>
-            <ul className="divide-y divide-white/[0.06] px-5 pb-2 pt-1">
-              <AnimatePresence initial={false}>
-                {done.map((f) => (
-                  <Row key={f.id} f={f} />
-                ))}
-              </AnimatePresence>
-            </ul>
-          </Panel>
-        )}
+    <div className="max-w-[1100px] px-4 py-5 sm:px-6 lg:py-6">
+      <LayoutGroup id="fu-tabs">
+        <div role="tablist" aria-label="Follow-ups" className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-[11px] border border-white/[0.07] bg-white/[0.02] p-1">
+          {tabs.map(([id, name]) => {
+            const on = tab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                onClick={() => setTab(id)}
+                className={`relative shrink-0 rounded-[8px] px-3 py-1.5 text-[13px] font-medium transition-colors ${on ? "text-white" : "text-white/55 hover:text-white"}`}
+              >
+                {on && <motion.span layoutId="fu-tab" className="absolute inset-0 rounded-[8px] bg-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]" transition={{ duration: 0.28, ease: easeInOut }} />}
+                <span className="relative">
+                  {name} <span className="ml-1 tabular-nums text-white/40">{lists[id].length}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </LayoutGroup>
+
+      <Panel className="mt-4">
+        <form onSubmit={add} className="flex items-center gap-2 border-b border-white/[0.06] py-2 pl-4 pr-2">
+          <Icon.plus className="size-4 shrink-0 text-white/45" />
+          <label htmlFor="fu-input" className="sr-only">
+            Add a follow-up
+          </label>
+          <input id="fu-input" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Add a follow-up" className="min-w-0 flex-1 bg-transparent py-2 text-[14px] outline-none placeholder:text-white/35 focus-visible:outline-none" />
+          <DuePicker value={due} onChange={setDue} />
+          <Button type="submit" disabled={!draft.trim()} className="!py-1.5 !text-[13px]">
+            Add
+          </Button>
+        </form>
+        <ul className="divide-y divide-white/[0.06] px-4">
+          <AnimatePresence initial={false} mode="popLayout">
+            {list.map((f) => (
+              <Row key={f.id} f={f} />
+            ))}
+          </AnimatePresence>
+          {list.length === 0 && <li className="py-6 text-center text-[14px] text-white/50">{tab === "done" ? "Nothing finished yet." : "All caught up."}</li>}
+        </ul>
+      </Panel>
     </div>
   );
 }
@@ -203,30 +210,34 @@ const tagCls = { Decision: "bg-[#b9a7f5]/20 text-[#d6ccff]", "Follow-Up": "bg-bl
 export function RecordingsView() {
   const { recordings } = useApp();
   const [sel, setSel] = useState(recordings[0]?.id);
+  const [q, setQ] = useState("");
   const r = recordings.find((x) => x.id === sel) ?? recordings[0];
+  const needle = q.trim().toLowerCase();
+  const shown = needle ? recordings.filter((x) => [x.title, x.summary, x.place, ...x.people, ...x.lines.map((l) => l.text)].join(" ").toLowerCase().includes(needle)) : recordings;
 
   return (
-    <div className="mx-auto max-w-[1180px] px-4 pt-8 sm:px-8 lg:pt-12">
-      <PageHead title="recordings" sub="What your pin heard, turned into notes. Raw audio is deleted after 24 hours." />
-      <div className="grid gap-5 lg:grid-cols-[340px_1fr]">
-        <Panel className="h-fit p-2">
+    <div className="mx-auto max-w-[1320px] px-4 py-5 sm:px-6 lg:py-6">
+      <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
+        <Panel className="h-fit overflow-hidden lg:sticky lg:top-20">
+          <label className="flex items-center gap-2 border-b border-white/[0.06] px-4">
+            <Icon.search className="size-3.5 shrink-0 text-white/45" />
+            <span className="sr-only">Search recordings</span>
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search recordings" className="min-w-0 flex-1 bg-transparent py-3 text-[14px] outline-none placeholder:text-white/35 focus-visible:outline-none" />
+          </label>
           <LayoutGroup id="rec">
-            <ul>
-              {recordings.map((x) => {
+            <ul className="p-1.5">
+              {shown.length === 0 && <li className="px-3 py-4 text-[13px] text-white/50">No matches.</li>}
+              {shown.map((x) => {
                 const on = x.id === r?.id;
                 return (
                   <li key={x.id}>
-                    <button type="button" onClick={() => setSel(x.id)} className="relative flex w-full items-start gap-3 rounded-[16px] p-3 text-left">
-                      {on && <motion.span layoutId="rec-on" className="absolute inset-0 rounded-[16px] bg-white/[0.07]" transition={{ duration: 0.3, ease: easeInOut }} />}
-                      <span className="relative">
-                        <SourceIcon source="pinpoint" size="size-9" />
-                      </span>
+                    <button type="button" onClick={() => setSel(x.id)} className="relative flex w-full items-center gap-3 rounded-[10px] px-2.5 py-2.5 text-left">
+                      {on && <motion.span layoutId="rec-on" className="absolute inset-0 rounded-[10px] bg-white/[0.07]" transition={{ duration: 0.3, ease: easeInOut }} />}
                       <span className="relative min-w-0 flex-1">
-                        <span className="block truncate text-[15px] font-semibold">{x.title}</span>
-                        <span className="block text-[13px] text-white/55">
-                          {x.when}, {x.length}
-                        </span>
+                        <span className="block truncate text-[14px] font-semibold">{x.title}</span>
+                        <span className="block truncate text-[12px] text-white/50">{x.when}</span>
                       </span>
+                      <span className="relative shrink-0 text-[12px] tabular-nums text-white/45">{x.length}</span>
                     </button>
                   </li>
                 );
@@ -238,11 +249,11 @@ export function RecordingsView() {
         {r && (
           <AnimatePresence mode="wait">
             <motion.div key={r.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0, transition: { duration: 0.25, ease } }} exit={{ opacity: 0, transition: { duration: 0.12 } }}>
-              <Panel className="p-5 sm:p-7">
+              <Panel className="p-5 sm:p-6">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
-                    <h2 className="text-[26px] font-semibold leading-tight tracking-[-0.02em]">{r.title}</h2>
-                    <p className="mt-1 flex items-center gap-1.5 text-[14px] text-white/60">
+                    <h2 className="text-[22px] font-semibold leading-tight tracking-[-0.01em]">{r.title}</h2>
+                    <p className="mt-1 flex items-center gap-1.5 text-[13px] text-white/55">
                       <Icon.pin />
                       {r.place}, {r.when}, {r.length}
                     </p>
@@ -250,15 +261,15 @@ export function RecordingsView() {
                   <Faces names={r.people} size="size-8" />
                 </div>
 
-                <div className="mt-6 flex h-12 items-center justify-between">
+                <div className="mt-5 flex h-10 items-center justify-between">
                   {WAVE.map((h, i) => (
                     <span key={i} className={`w-[3px] rounded-full ${i > 22 && i < 34 ? "bg-blue-soft" : "bg-white/20"}`} style={{ height: h }} />
                   ))}
                 </div>
 
-                <div className="mt-6 rounded-[18px] bg-white/[0.04] p-4">
+                <div className="mt-5 rounded-[12px] border border-white/[0.06] bg-white/[0.02] p-4">
                   <p className="text-[13px] font-semibold text-white/55">Summary</p>
-                  <p className="mt-1 text-[16px] leading-relaxed">{r.summary}</p>
+                  <p className="mt-1 text-[15px] leading-relaxed">{r.summary}</p>
                 </div>
 
                 <p className="mt-6 text-[13px] font-semibold text-white/55">Transcript</p>
@@ -272,7 +283,7 @@ export function RecordingsView() {
                           <span className="tabular-nums">{l.at}</span>
                           {l.tag && <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${tagCls[l.tag]}`}>{l.tag}</span>}
                         </p>
-                        <p className={`mt-1 text-[15px] leading-relaxed ${l.tag ? "text-white" : "text-white/75"}`}>{l.text}</p>
+                        <p className={`mt-0.5 text-[14px] leading-relaxed ${l.tag ? "text-white" : "text-white/75"}`}>{l.text}</p>
                       </div>
                     </motion.li>
                   ))}
@@ -301,9 +312,8 @@ export function SettingsView() {
   const p = models.find((m) => m.id === pending);
 
   return (
-    <div className="mx-auto max-w-[1000px] px-4 pt-8 sm:px-8 lg:pt-12">
-      <PageHead title="settings" sub="Recordings never leave your phone. You decide what helps answer your questions." />
-      <div className="grid gap-5 md:grid-cols-2">
+    <div className="max-w-[1100px] px-4 py-5 sm:px-6 lg:py-6">
+      <div className="grid gap-4 md:grid-cols-2">
         <Panel title="Where Pinpoint Thinks" className="relative">
           <LayoutGroup id="models">
             <ul className="space-y-1 p-3">
@@ -378,9 +388,9 @@ export function SettingsView() {
         </Panel>
 
         <Panel title="Your Rules">
-          <ul className="divide-y divide-white/[0.06] px-5 pb-2 pt-2">
+          <ul className="divide-y divide-white/[0.06] px-4">
             {rules.map((r) => (
-              <li key={r.id} className="flex items-center justify-between gap-4 py-3.5 text-[15px]">
+              <li key={r.id} className="flex items-center justify-between gap-4 py-3 text-[14px]">
                 {r.label}
                 <Switch label={r.label} on={!!on[r.id]} onChange={(v) => set((s) => ({ rules: { ...s.rules, [r.id]: v } }))} />
               </li>
@@ -389,7 +399,7 @@ export function SettingsView() {
         </Panel>
 
         <Panel title="Connected Apps" className="md:col-span-2" aside={<span className="text-[13px] text-white/50">{Object.values(apps).filter(Boolean).length} of {integrations.length}</span>}>
-          <ul className="grid gap-x-8 px-5 pb-3 pt-2 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid gap-x-8 px-4 pb-2 sm:grid-cols-2 lg:grid-cols-3">
             {integrations.map((b) => (
               <li key={b.file} className="flex items-center gap-3 border-b border-white/[0.06] py-3">
                 <SourceIcon source={b.file} size="size-9" />
@@ -403,19 +413,22 @@ export function SettingsView() {
           </ul>
         </Panel>
 
-        <Panel className="flex items-center justify-between gap-4 p-5 md:col-span-2">
-          <div>
-            <p className="text-[15px] font-semibold">Start Over</p>
-            <p className="text-[13px] text-white/50">Bring back the original schedule, follow-ups and settings.</p>
+        <Panel className="flex items-center justify-between gap-4 p-4 md:col-span-2">
+          <div className="flex items-center gap-3">
+            <SourceIcon source="pinpoint" size="size-9" />
+            <div>
+              <p className="text-[14px] font-semibold">Resync from Pin</p>
+              <p className="text-[12px] text-white/45">Last synced 2:06 PM</p>
+            </div>
           </div>
           <Button
-            kind="danger"
+            kind="ghost"
             onClick={() => {
               reset();
-              toast({ title: "Fresh Start", body: "Everything is back the way it was this morning." });
+              toast({ title: "Resynced", body: "Your schedule, follow-ups and settings match your pin again." });
             }}
           >
-            Start Over
+            Resync
           </Button>
         </Panel>
       </div>
