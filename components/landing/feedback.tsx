@@ -3,7 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useState, type FormEvent } from "react";
 import form from "@/lib/form.json";
-import { Explainer } from "./explainer";
+import { Videos } from "./explainer";
 import { Heading } from "./features";
 import { Mark } from "./mark";
 import { Wordmark } from "./wordmark";
@@ -266,11 +266,11 @@ export function Feedback() {
           id="feedback-title"
           align="center"
           title="help us build it right"
-          sub="Watch the two-minute explainer, then tell us which Pinpoint you’d use."
+          sub="See Pinpoint in action, then tell us which version you’d use."
         />
 
-        <div className="mx-auto mt-12 max-w-[860px]">
-          <Explainer />
+        <div className="mt-12">
+          <Videos />
         </div>
 
         <div className="relative mx-auto mt-10 max-w-[760px]">
