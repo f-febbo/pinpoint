@@ -160,7 +160,7 @@ function EventCard({ e, onOpen }: { e: CalEvent; onOpen: () => void }) {
       whileTap={{ scale: 0.97 }}
       whileHover={{ y: -2 }}
       transition={{ duration: 0.15 }}
-      className={`flex h-[176px] w-[200px] shrink-0 flex-col rounded-[12px] border bg-[#161922] p-3.5 text-left transition-[border-color,box-shadow,opacity] ${
+      className={`flex h-[176px] w-[200px] shrink-0 flex-col items-stretch rounded-[12px] border bg-[#161922] p-3.5 text-left transition-[border-color,box-shadow,opacity] ${
         hot
           ? "border-[#ff6f7d]/80 shadow-[0_0_0_3px_rgba(255,111,125,0.12)]"
           : next
