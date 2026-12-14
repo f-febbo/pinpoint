@@ -1,24 +1,17 @@
 "use client";
 
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { integrations } from "@/components/landing/brands";
-import { models, rules, type FollowUp } from "./data";
+import { useActions } from "./actions";
+import { NOW, fmt, models, rules, type FollowUp } from "./data";
+import { D, comingFriday, dueLabel as label, iso, plusDays as plus } from "./dates";
+import { ago } from "./derive";
+import { FaceLinks, PersonLink } from "./people";
 import { useApp } from "./store";
-import { Button, Faces, Icon, Panel, SourceIcon, Switch, ease, easeInOut } from "./ui";
+import { Avatar, Button, Icon, Panel, SourceIcon, Switch, ease, easeInOut } from "./ui";
 
 /* ---------- follow-ups ---------- */
-
-// the app's "today" is Monday, November 16, 2026
-const TODAY = new Date(2026, 10, 16);
-const label = (d: Date) => {
-  const diff = Math.round((d.getTime() - TODAY.getTime()) / 86400000);
-  if (diff === 0) return "Today";
-  if (diff === 1) return "Tomorrow";
-  return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
-};
-const plus = (n: number) => new Date(2026, 10, 16 + n);
-const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 /** Due-date picker: quick choices plus a calendar, opening from its button. */
 function DuePicker({ value, onChange }: { value: Date | null; onChange: (d: Date | null) => void }) {
@@ -26,7 +19,7 @@ function DuePicker({ value, onChange }: { value: Date | null; onChange: (d: Date
   const quick: [string, Date | null][] = [
     ["Today", plus(0)],
     ["Tomorrow", plus(1)],
-    ["This Friday", plus(4)],
+    ["Friday", comingFriday()],
     ["Next Week", plus(7)],
     ["No Date", null],
   ];
@@ -74,7 +67,7 @@ function DuePicker({ value, onChange }: { value: Date | null; onChange: (d: Date
               Pick a date
               <input
                 type="date"
-                min={iso(TODAY)}
+                min={D.today.iso}
                 value={value ? iso(value) : ""}
                 onChange={(e) => {
                   if (!e.target.value) return;
@@ -93,16 +86,14 @@ function DuePicker({ value, onChange }: { value: Date | null; onChange: (d: Date
 }
 
 export function Row({ f }: { f: FollowUp }) {
-  const { set, toast } = useApp();
-  const toggle = () => {
-    set((s) => ({ followups: s.followups.map((x) => (x.id === f.id ? { ...x, done: !x.done } : x)) }));
-    if (!f.done) toast({ title: "Done", body: `${f.text}. Nice work.` });
-  };
+  const { openRecording } = useApp();
+  const { toggle } = useActions();
+  const urgent = f.due === "Today" || f.due === "Tomorrow" || f.due.startsWith("Before");
   return (
     <motion.li layout initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.15 } }} transition={{ duration: 0.25, ease }} className="flex items-center gap-3 py-2.5">
       <motion.button
         type="button"
-        onClick={toggle}
+        onClick={() => toggle(f)}
         whileTap={{ scale: 0.9 }}
         role="checkbox"
         aria-checked={!!f.done}
@@ -114,9 +105,22 @@ export function Row({ f }: { f: FollowUp }) {
       <SourceIcon source={f.source} size="size-7" />
       <span className="min-w-0 flex-1">
         <span className={`block truncate text-[14px] font-medium transition-colors ${f.done ? "text-white/40 line-through" : ""}`}>{f.text}</span>
-        {f.heard && <span className="block truncate text-[12px] text-white/45">{f.heard}</span>}
+        {f.heard &&
+          (f.rec ? (
+            <button type="button" onClick={() => openRecording(f.rec![0], f.rec![1])} className="flex max-w-full items-center gap-1 truncate text-left text-[12px] text-blue-soft/90 hover:text-white">
+              <span className="truncate">{f.heard}</span>
+              <Icon.back className="size-3 shrink-0 rotate-180" />
+            </button>
+          ) : (
+            <span className="block truncate text-[12px] text-white/45">{f.heard}</span>
+          ))}
       </span>
-      <span className={`shrink-0 rounded-full px-2 py-0.5 text-[12px] font-medium tabular-nums ${f.due === "Today" || f.due === "Tomorrow" || f.due.startsWith("Before") ? "bg-blue/20 text-blue-soft" : "bg-white/[0.06] text-white/60"}`}>{f.due}</span>
+      {f.person && (
+        <PersonLink name={f.person} className="hidden !rounded-full sm:block">
+          <Avatar name={f.person} size="size-6" />
+        </PersonLink>
+      )}
+      <span className={`shrink-0 rounded-full px-2 py-0.5 text-[12px] font-medium tabular-nums ${urgent ? "bg-blue/20 text-blue-soft" : "bg-white/[0.06] text-white/60"}`}>{f.due}</span>
     </motion.li>
   );
 }
@@ -124,7 +128,8 @@ export function Row({ f }: { f: FollowUp }) {
 type Tab = "you" | "them" | "done";
 
 export function FollowUpsView() {
-  const { followups, set, toast } = useApp();
+  const { followups } = useApp();
+  const { addFollowup } = useActions();
   const [draft, setDraft] = useState("");
   const [due, setDue] = useState<Date | null>(null);
   const [tab, setTab] = useState<Tab>("you");
@@ -145,11 +150,10 @@ export function FollowUpsView() {
     const text = draft.trim();
     if (!text) return;
     const when = due ? label(due) : "No date";
-    set((s) => ({ followups: [{ id: `u${Date.now()}`, text, due: when, who: "you", source: "pinpoint", heard: "Added by you" }, ...s.followups] }));
+    addFollowup({ id: `u${Date.now()}`, text, due: when, who: "you", source: "pinpoint", heard: "Added by you" }, due ? `${text}, due ${when === "Today" || when === "Tomorrow" ? when.toLowerCase() : when}.` : text);
     setDraft("");
     setDue(null);
     setTab("you");
-    toast({ title: "Follow-Up Added", body: due ? `${text}, due ${when === "Today" || when === "Tomorrow" ? when.toLowerCase() : when}.` : text });
   };
 
   return (
@@ -208,10 +212,18 @@ const WAVE = Array.from({ length: 64 }, (_, i) => 5 + Math.round(Math.abs(Math.s
 const tagCls = { Decision: "bg-[#b9a7f5]/20 text-[#d6ccff]", "Follow-Up": "bg-blue/20 text-blue-soft", Date: "bg-[#86d4b0]/20 text-[#b2ecd0]" };
 
 export function RecordingsView() {
-  const { recordings } = useApp();
+  const { recordings, focus, setFocus, rules: on } = useApp();
   const [sel, setSel] = useState(recordings[0]?.id);
   const [q, setQ] = useState("");
-  const r = recordings.find((x) => x.id === sel) ?? recordings[0];
+  // a source or follow-up can send you here, to one recording and the line that matters
+  const r = recordings.find((x) => x.id === (focus?.rec ?? sel)) ?? recordings[0];
+  const mark = focus && r && focus.rec === r.id ? focus.line : -1;
+  const spot = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (mark < 0) return;
+    const id = setTimeout(() => spot.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 350);
+    return () => clearTimeout(id);
+  }, [mark, r?.id]);
   const needle = q.trim().toLowerCase();
   const shown = needle ? recordings.filter((x) => [x.title, x.summary, x.place, ...x.people, ...x.lines.map((l) => l.text)].join(" ").toLowerCase().includes(needle)) : recordings;
 
@@ -231,7 +243,14 @@ export function RecordingsView() {
                 const on = x.id === r?.id;
                 return (
                   <li key={x.id}>
-                    <button type="button" onClick={() => setSel(x.id)} className="relative flex w-full items-center gap-3 rounded-[10px] px-2.5 py-2.5 text-left">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSel(x.id);
+                        setFocus(null);
+                      }}
+                      className="relative flex w-full items-center gap-3 rounded-[10px] px-2.5 py-2.5 text-left"
+                    >
                       {on && <motion.span layoutId="rec-on" className="absolute inset-0 rounded-[10px] bg-white/[0.07]" transition={{ duration: 0.3, ease: easeInOut }} />}
                       <span className="relative min-w-0 flex-1">
                         <span className="block truncate text-[14px] font-semibold">{x.title}</span>
@@ -258,7 +277,7 @@ export function RecordingsView() {
                       {r.place}, {r.when}, {r.length}
                     </p>
                   </div>
-                  <Faces names={r.people} size="size-8" />
+                  <FaceLinks names={r.people} size="size-8" />
                 </div>
 
                 <div className="mt-5 flex h-10 items-center justify-between">
@@ -266,6 +285,10 @@ export function RecordingsView() {
                     <span key={i} className={`w-[3px] rounded-full ${i > 22 && i < 34 ? "bg-blue-soft" : "bg-white/20"}`} style={{ height: h }} />
                   ))}
                 </div>
+                <p className="mt-2 flex items-center gap-1.5 text-[12px] text-white/45">
+                  <Icon.check className="size-3" />
+                  {on.delete ? "Transcribed on your phone. The audio deletes itself 24 hours after recording." : "Transcribed on your phone. The audio stays there until you delete it."}
+                </p>
 
                 <div className="mt-5 rounded-[12px] border border-white/[0.06] bg-white/[0.02] p-4">
                   <p className="text-[13px] font-semibold text-white/55">Summary</p>
@@ -273,13 +296,21 @@ export function RecordingsView() {
                 </div>
 
                 <p className="mt-6 text-[13px] font-semibold text-white/55">Transcript</p>
-                <ul className="mt-3 space-y-4">
+                <ul className="mt-3 space-y-2.5">
                   {r.lines.map((l, i) => (
-                    <motion.li key={i} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0, transition: { delay: i * 0.03, duration: 0.22 } }} className="flex gap-3">
-                      <Faces names={[l.who]} size="size-8" />
+                    <motion.li
+                      key={i}
+                      ref={i === mark ? spot : undefined}
+                      initial={{ opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0, transition: { delay: i * 0.03, duration: 0.22 } }}
+                      className={`-mx-2 flex gap-3 rounded-[12px] px-2 py-1.5 transition-colors duration-500 ${i === mark ? "bg-blue/[0.14] shadow-[inset_0_0_0_1px_rgba(109,151,255,0.45)]" : ""}`}
+                    >
+                      <FaceLinks names={[l.who]} size="size-8" />
                       <div className="min-w-0 flex-1">
                         <p className="flex flex-wrap items-center gap-2 text-[13px] text-white/55">
-                          <span className="font-semibold text-white/85">{l.who.split(" ")[0]}</span>
+                          <PersonLink name={l.who} className="font-semibold text-white/85">
+                            {l.who.split(" ")[0]}
+                          </PersonLink>
                           <span className="tabular-nums">{l.at}</span>
                           {l.tag && <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${tagCls[l.tag]}`}>{l.tag}</span>}
                         </p>
@@ -300,7 +331,7 @@ export function RecordingsView() {
 /* ---------- settings ---------- */
 
 export function SettingsView() {
-  const { model, rules: on, apps, set, toast, reset } = useApp();
+  const { model, rules: on, apps, set, toast, reset, now } = useApp();
   const [pending, setPending] = useState<string | null>(null);
   const pick = (id: string) => {
     if (id === model) return;
@@ -376,7 +407,7 @@ export function SettingsView() {
                     onClick={() => {
                       set({ model: p.id });
                       setPending(null);
-                      toast({ title: `Connected to ${p.name}`, body: "Only question text and notes are shared. Audio never leaves your phone." });
+                      toast({ icon: p.file, title: `Connected to ${p.name}`, body: "Only question text and notes are shared. Audio never leaves your phone." });
                     }}
                   >
                     Allow
@@ -405,7 +436,7 @@ export function SettingsView() {
                 <SourceIcon source={b.file} size="size-9" />
                 <span className="flex-1">
                   <span className="block text-[15px] font-medium">{b.name}</span>
-                  <span className="block text-[13px] text-white/50">{apps[b.file] ? "Synced 2 min ago" : "Not connected"}</span>
+                  <span className="block text-[13px] text-white/50">{apps[b.file] ? `Synced ${ago((now - NOW) * 60 + 2)}` : "Not connected"}</span>
                 </span>
                 <Switch label={b.name} on={!!apps[b.file]} onChange={(v) => set((s) => ({ apps: { ...s.apps, [b.file]: v } }))} />
               </li>
@@ -418,7 +449,7 @@ export function SettingsView() {
             <SourceIcon source="pinpoint" size="size-9" />
             <div>
               <p className="text-[14px] font-semibold">Resync from Pin</p>
-              <p className="text-[12px] text-white/45">Last synced 2:06 PM</p>
+              <p className="text-[12px] text-white/45">Last synced {fmt(NOW)}</p>
             </div>
           </div>
           <Button

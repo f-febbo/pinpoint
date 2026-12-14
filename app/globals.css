@@ -292,3 +292,16 @@ body {
   background-size: 200% 100%;
   animation: shimmer 1.6s linear infinite;
 }
+
+/* the logo's bars breathe while the pin is listening, and jump while it records */
+@keyframes mark-bar {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(var(--dip, 0.74)); }
+}
+.mark-live rect { transform-box: fill-box; transform-origin: center; animation: mark-bar 1.9s ease-in-out infinite; }
+.mark-live rect:nth-child(2), .mark-live rect:nth-child(4) { animation-delay: 0.22s; }
+.mark-live rect:nth-child(3) { animation-delay: 0.44s; }
+.mark-loud rect { --dip: 0.42; animation-duration: 0.62s; }
+@media (prefers-reduced-motion: reduce) {
+  .mark-live rect { animation: none; }
+}

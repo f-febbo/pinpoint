@@ -5,6 +5,12 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { Mark } from "@/components/landing/mark";
 import { Wordmark } from "@/components/landing/wordmark";
+import { fmt } from "./data";
+import { D, spokenDue } from "./dates";
+import { clock, quietFor } from "./derive";
+import { Palette } from "./palette";
+import { People } from "./people";
+import { cancelRecording, level, startRecording, stopRecording, taskIn, useRecorder } from "./recorder";
 import { useApp, type View } from "./store";
 import { Avatar, Battery, Icon, SourceIcon, ease } from "./ui";
 
@@ -23,54 +29,90 @@ function Count({ v }: { v: View }) {
   return n ? <span className="ml-auto text-[12px] tabular-nums text-white/45">{n}</span> : null;
 }
 
-/** The pin itself: battery, listening switch, and a record button that makes a real (sample) recording. */
+/** The pin itself: battery, the listening switch, and a record button that really listens. */
 function PinCard() {
-  const { listening, set, toast, go } = useApp();
-  const [rec, setRec] = useState<number | null>(null);
-  const [now, setNow] = useState(0);
+  const { listening, set, toast, go, now, rules, setFocus } = useApp();
+  const rec = useRecorder();
+  const quiet = quietFor(now, rules);
+  const [tick, setTick] = useState(0);
+  const [bars, setBars] = useState<number[]>(() => Array(22).fill(0));
 
+  const recording = rec.phase === "recording";
   useEffect(() => {
-    if (rec === null) return;
-    const id = setInterval(() => setNow(Date.now()), 250);
+    if (!recording) return;
+    const id = setInterval(() => {
+      setTick(Date.now());
+      setBars((b) => [...b.slice(1), level()]);
+    }, 90);
     return () => clearInterval(id);
-  }, [rec]);
-  const secs = rec === null ? 0 : Math.max(0, Math.floor((now - rec) / 1000));
+  }, [recording]);
+  const secs = recording ? Math.max(0, Math.floor((tick - rec.started) / 1000)) : 0;
 
-  const stop = () => {
-    setRec(null);
-    const id = `n${Date.now()}`;
+  const start = () =>
+    startRecording().catch(() => toast({ title: "Microphone Is Off", body: "Allow the microphone for this page, then record your note again." }));
+
+  const stop = async () => {
+    let heard: { text: string; secs: number };
+    try {
+      heard = await stopRecording();
+    } catch (e) {
+      console.warn("pinpoint: transcription failed", e);
+      return toast({ title: "Couldn’t Transcribe That", body: "The speech model didn’t load. Check your connection and try again." });
+    }
+    if (!heard.text) return toast({ title: "Nothing to Save", body: "I didn’t catch any words in that note." });
+
+    const stamp = Date.now();
+    const id = `n${stamp}`;
+    const at = clock(now);
+    const task = taskIn(heard.text);
+    const due = spokenDue(heard.text) ?? "No date";
+    const fid = `u${stamp}`;
     set((s) => ({
       recordings: [
         {
           id,
           title: "Quick Note",
-          when: "Today, 2:06 PM",
-          length: `0:${String(Math.max(4, secs)).padStart(2, "0")}`,
-          place: "Hallway",
+          when: `Today, ${fmt(now)}`,
+          length: `${Math.floor(heard.secs / 60)}:${String(heard.secs % 60).padStart(2, "0")}`,
+          place: "Note to self",
           people: ["Frankie Miles"],
-          summary: "Book a room for Thursday’s renewal walkthrough with Dana.",
-          lines: [
-            { who: "Frankie Miles", at: "2:06", text: "Remind me to book a room for Thursday’s renewal walkthrough with Dana.", tag: "Follow-Up" as const },
-          ],
+          summary: task ? `${task}${due === "No date" ? "" : `, due ${due === "Today" || due === "Tomorrow" ? due.toLowerCase() : due}`}.` : heard.text,
+          lines: [{ who: "Frankie Miles", at, text: heard.text, ...(task ? { tag: "Follow-Up" as const } : {}) }],
         },
         ...s.recordings,
       ],
-      followups: [
-        { id: `u${Date.now()}`, text: "Book a room for Thursday’s walkthrough", due: "Before Thu", who: "you" as const, source: "pinpoint" as const, heard: "Your quick note, 2:06 PM" },
-        ...s.followups,
-      ],
+      followups: task ? [{ id: fid, text: task, due, who: "you" as const, source: "pinpoint" as const, heard: `Your note, ${fmt(now)}`, rec: [id, at] as [string, string] }, ...s.followups] : s.followups,
     }));
-    toast({ title: "Follow-Up Added", body: "Book a room for Thursday’s walkthrough. I’ll remind you Wednesday." });
-    go("followups");
+    toast({
+      title: task ? "Follow-Up Added" : "Note Saved",
+      body: task ? `${task}${due === "No date" ? "" : `, due ${due === "Today" || due === "Tomorrow" ? due.toLowerCase() : due}`}.` : heard.text,
+      undo: () => set((s) => ({ recordings: s.recordings.filter((r) => r.id !== id), followups: s.followups.filter((f) => f.id !== fid) })),
+    });
+    setFocus({ rec: id, line: 0 });
+    go("recordings");
   };
+
+  const status =
+    rec.phase === "recording"
+      ? "Recording a note…"
+      : rec.phase === "transcribing"
+        ? rec.modelReady
+          ? "Transcribing on this device…"
+          : "Getting the speech model…"
+        : !listening
+          ? "Listening paused"
+          : quiet
+            ? "Paused at a medical office"
+            : "Listening for what matters";
+  const on = listening && !quiet;
 
   return (
     <div className="rounded-[12px] border border-white/[0.07] bg-white/[0.025] p-3">
       <div className="flex items-center justify-between">
         <span className="flex items-center gap-2 text-[13px] font-medium">
           <span className="relative grid size-2 place-items-center">
-            {listening && <span className="pulse-ring absolute size-2 rounded-full bg-[#34c759]" />}
-            <span className={`size-2 rounded-full ${listening ? "bg-[#34c759]" : "bg-white/30"}`} />
+            {on && <span className="pulse-ring absolute size-2 rounded-full bg-[#34c759]" />}
+            <span className={`size-2 rounded-full ${on ? "bg-[#34c759]" : "bg-white/30"}`} />
           </span>
           Pin Connected
         </span>
@@ -79,23 +121,27 @@ function PinCard() {
           82%
         </span>
       </div>
-      <p className="mt-0.5 text-[12px] text-white/45">{rec !== null ? "Recording a note…" : listening ? "Listening for what matters" : "Listening paused"}</p>
+      <p className="mt-0.5 text-[12px] text-white/45" role="status">
+        {status}
+      </p>
 
       <div className="mt-3 flex gap-2">
         <motion.button
           type="button"
           whileTap={{ scale: 0.97 }}
-          disabled={!listening}
-          onClick={() => (rec === null ? (setRec(Date.now()), setNow(Date.now())) : stop())}
-          className={`flex flex-1 items-center justify-center gap-2 rounded-full py-1.5 text-[13px] font-semibold transition-colors disabled:opacity-40 ${
-            rec !== null ? "bg-[#ff6f7d] text-white" : "bg-white text-bg hover:bg-white/90"
+          disabled={!on || rec.phase === "transcribing"}
+          onClick={() => (recording ? stop() : start())}
+          className={`flex flex-1 items-center justify-center gap-2 rounded-full py-1.5 text-[13px] font-semibold tabular-nums transition-colors disabled:opacity-40 ${
+            recording ? "bg-[#ff6f7d] text-white" : "bg-white text-bg hover:bg-white/90"
           }`}
         >
-          {rec !== null ? (
+          {recording ? (
             <>
               <span className="size-2 rounded-[2px] bg-white" />
-              Stop, 0:{String(secs).padStart(2, "0")}
+              Stop, {Math.floor(secs / 60)}:{String(secs % 60).padStart(2, "0")}
             </>
+          ) : rec.phase === "transcribing" ? (
+            "Transcribing…"
           ) : (
             <>
               <span className="size-2 rounded-full bg-[#ff3b30]" />
@@ -107,7 +153,7 @@ function PinCard() {
           type="button"
           whileTap={{ scale: 0.97 }}
           onClick={() => {
-            setRec(null);
+            cancelRecording();
             set({ listening: !listening });
           }}
           className="rounded-full bg-white/[0.08] px-3 text-[13px] font-semibold hover:bg-white/[0.14]"
@@ -116,15 +162,10 @@ function PinCard() {
         </motion.button>
       </div>
       <AnimatePresence>
-        {rec !== null && (
-          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 24 }} exit={{ opacity: 0, height: 0 }} className="mt-3 flex items-center justify-between overflow-hidden">
-            {Array.from({ length: 22 }, (_, i) => (
-              <motion.span
-                key={i}
-                className="w-[3px] rounded-full bg-[#ff8a95]"
-                animate={{ height: [4, 6 + ((i * 7) % 16), 4] }}
-                transition={{ duration: 0.8 + (i % 4) * 0.15, repeat: Infinity, delay: i * 0.04 }}
-              />
+        {recording && (
+          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 24 }} exit={{ opacity: 0, height: 0 }} className="mt-3 flex items-center justify-between overflow-hidden" aria-hidden>
+            {bars.map((v, i) => (
+              <span key={i} className="w-[3px] rounded-full bg-[#ff8a95] transition-[height] duration-100" style={{ height: 3 + Math.round(v * 21) }} />
             ))}
           </motion.div>
         )}
@@ -133,32 +174,50 @@ function PinCard() {
   );
 }
 
+/** What just happened, with a way to take it back. */
 function Toasts() {
-  const { toasts, dismiss } = useApp();
+  const { toasts, dismiss, view } = useApp();
+  // top of the screen on a phone; bottom centre on a desktop, clear of the side panels and the ask box
   return (
-    <div className="pointer-events-none fixed right-4 top-4 z-50 flex w-[360px] max-w-[calc(100vw-2rem)] flex-col gap-2" aria-live="polite">
+    <div
+      className={`pointer-events-none fixed inset-x-0 top-4 z-[70] mx-auto flex w-[400px] max-w-[calc(100vw-2rem)] flex-col gap-2 lg:top-auto lg:left-[240px] ${view === "ask" ? "lg:bottom-28" : "lg:bottom-6"}`}
+      aria-live="polite"
+    >
       <AnimatePresence initial={false}>
-        {toasts.map((t) => (
-          <motion.button
-            type="button"
-            key={t.id}
-            layout
-            onClick={() => dismiss(t.id)}
-            initial={{ opacity: 0, y: -12, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1, transition: { duration: 0.3, ease } }}
-            exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.18 } }}
-            className="pointer-events-auto flex w-full items-start gap-3 rounded-[20px] border border-white/[0.14] bg-[rgba(30,34,46,0.92)] p-3.5 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_24px_60px_-12px_rgba(0,0,0,0.85)] backdrop-blur-2xl"
-          >
-            <SourceIcon source="pinpoint" size="size-9" />
-            <span className="min-w-0 flex-1">
-              <span className="flex items-baseline justify-between gap-3">
-                <span className="text-[15px] font-semibold">{t.title}</span>
-                <span className="text-[12px] text-white/55">now</span>
-              </span>
-              <span className="block text-[14px] leading-snug text-white/80">{t.body}</span>
-            </span>
-          </motion.button>
-        ))}
+        {toasts.map((t) => {
+          const act = t.action ?? (t.undo ? { label: "Undo", run: t.undo } : null);
+          return (
+            <motion.div
+              key={t.id}
+              layout
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1, transition: { duration: 0.28, ease } }}
+              exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.18 } }}
+              className="pointer-events-auto flex w-full items-center gap-3 rounded-[20px] border border-white/[0.14] bg-[rgba(30,34,46,0.92)] p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_24px_60px_-12px_rgba(0,0,0,0.85)] backdrop-blur-2xl"
+            >
+              <button type="button" onClick={() => dismiss(t.id)} aria-label={`Dismiss: ${t.title}`} className="flex min-w-0 flex-1 items-start gap-3 text-left">
+                <SourceIcon source={t.icon ?? "pinpoint"} size="size-9" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] font-semibold">{t.title}</span>
+                  <span className="block text-[14px] leading-snug text-white/80">{t.body}</span>
+                </span>
+              </button>
+              {act && (
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.97 }}
+                  onClick={() => {
+                    act.run();
+                    dismiss(t.id);
+                  }}
+                  className="shrink-0 rounded-full bg-white/[0.1] px-3.5 py-1.5 text-[13px] font-semibold transition-colors hover:bg-white/[0.18]"
+                >
+                  {act.label}
+                </motion.button>
+              )}
+            </motion.div>
+          );
+        })}
       </AnimatePresence>
     </div>
   );
@@ -166,30 +225,24 @@ function Toasts() {
 
 const titles: Record<View, string> = { today: "Today", ask: "Ask Pinpoint", followups: "Follow-Ups", recordings: "Recordings", settings: "Settings" };
 
-/** Sticky bar over every page: where you are, and a shortcut to ask anything. */
+/** Sticky bar over every page: where you are, the time, and a shortcut to ask anything. */
 function TopBar() {
-  const { view, go } = useApp();
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        go("ask");
-      }
-    };
-    window.addEventListener("keydown", k);
-    return () => window.removeEventListener("keydown", k);
-  }, [go]);
+  const { view, now, setPalette } = useApp();
   return (
     <header className="sticky top-0 z-30 hidden h-14 items-center justify-between gap-4 border-b border-white/[0.07] bg-bg/80 px-6 backdrop-blur-xl lg:flex">
       <h1 className="flex items-baseline gap-3 text-[15px] font-semibold">
         {titles[view]}
-        {view === "today" && <span className="text-[13px] font-normal tabular-nums text-white/45">Monday, Nov 16</span>}
+        {view === "today" && (
+          <span className="text-[13px] font-normal tabular-nums text-white/45">
+            {D.today.title}, {fmt(now)}
+          </span>
+        )}
       </h1>
       {view !== "ask" && (
         <motion.button
           type="button"
           whileTap={{ scale: 0.97 }}
-          onClick={() => go("ask")}
+          onClick={() => setPalette(true)}
           className="flex w-[280px] items-center gap-2.5 rounded-[10px] border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-[13px] text-white/45 transition-colors hover:border-white/15 hover:text-white/70"
         >
           <Icon.search className="size-3.5" />
@@ -199,6 +252,30 @@ function TopBar() {
       )}
     </header>
   );
+}
+
+/** ⌘K (or Ctrl K) asks from anywhere. */
+function useShortcut() {
+  const { setPalette, palette, view } = useApp();
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        if (view === "ask") document.getElementById("ask-input")?.focus();
+        else setPalette(!palette);
+      }
+    };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [setPalette, palette, view]);
+}
+
+/** The logo, alive: its bars breathe while the pin listens and jump while it records. */
+function LiveMark() {
+  const { listening, now, rules } = useApp();
+  const rec = useRecorder();
+  const on = listening && !quietFor(now, rules);
+  return <Mark className={`size-5 ${on ? "mark-live" : ""} ${rec.phase === "recording" ? "mark-loud" : ""}`} />;
 }
 
 function Account() {
@@ -215,15 +292,19 @@ function Account() {
 }
 
 export function Shell({ children }: { children: ReactNode }) {
-  const { view, go } = useApp();
+  const { view, go, listening, now, rules, setPalette } = useApp();
+  useShortcut();
+  const on = listening && !quietFor(now, rules);
   return (
     <div className="app-type min-h-svh bg-bg text-white">
       <Toasts />
+      <People />
+      <Palette />
 
       {/* sidebar (desktop) */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[240px] flex-col border-r border-white/[0.07] bg-[#07090f] p-3 lg:flex">
         <Link href="/" className="flex h-10 items-center gap-2 px-2 text-[1.1rem]" aria-label="pinpoint home">
-          <Mark className="size-5" />
+          <LiveMark />
           <Wordmark />
         </Link>
         <LayoutGroup id="side">
@@ -270,13 +351,20 @@ export function Shell({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-white/[0.07] bg-bg/85 px-4 backdrop-blur-xl lg:hidden">
         <span className="flex items-center gap-2.5 text-[15px] font-semibold">
           <Link href="/" aria-label="pinpoint home">
-            <Mark className="size-5" />
+            <LiveMark />
           </Link>
           {titles[view]}
         </span>
-        <span className="flex items-center gap-1.5 text-[12px] tabular-nums text-white/60">
-          <span className="size-1.5 rounded-full bg-[#34c759]" />
-          Pin, 82%
+        <span className="flex items-center gap-3 text-[12px] tabular-nums text-white/60">
+          <span className="flex items-center gap-1.5">
+            <span className={`size-1.5 rounded-full ${on ? "bg-[#34c759]" : "bg-white/30"}`} />
+            {on ? "Pin, 82%" : "Pin paused"}
+          </span>
+          {view !== "ask" && (
+            <button type="button" onClick={() => setPalette(true)} aria-label="Ask anything" className="grid size-9 place-items-center rounded-full bg-white/[0.07] text-white">
+              <Icon.search />
+            </button>
+          )}
         </span>
       </header>
 
