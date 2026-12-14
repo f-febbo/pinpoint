@@ -1,7 +1,8 @@
 "use client";
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { followups as seedFollowups, recordings as seedRecordings, type Answer, type FollowUp, type Recording } from "./data";
+import { NOW, followups as seedFollowups, recordings as seedRecordings, type Answer, type FollowUp, type Recording, type Source } from "./data";
+import { D } from "./dates";
 
 export type Turn = { id: number; q: string; a: Answer | null; shown: number; searching: boolean; by?: "model" | "search"; live?: boolean };
 
@@ -39,7 +40,7 @@ const initial: State = {
   },
 };
 
-type Toast = { id: number; title: string; body: string; icon?: string };
+export type Toast = { id: number; title: string; body: string; icon?: Source; undo?: () => void; action?: { label: string; run: () => void } };
 
 type Ctx = State & {
   view: View;
@@ -51,36 +52,67 @@ type Ctx = State & {
   turns: Turn[];
   setTurns: React.Dispatch<React.SetStateAction<Turn[]>>;
   reset: () => void;
+  /** the time of day, in hours; it starts at 2:06 PM and runs in real time */
+  now: number;
+  /** whether the "leave by" alert has come in yet (it lands a little after you open the app) */
+  arrived: boolean;
+  setArrived: (v: boolean) => void;
+  /** the person whose page is open */
+  person: string | null;
+  setPerson: (name: string | null) => void;
+  /** the moment in a recording to jump to */
+  focus: { rec: string; line: number } | null;
+  setFocus: (f: { rec: string; line: number } | null) => void;
+  openRecording: (rec: string, at?: string) => void;
+  /** the ask-anything box that opens over any page */
+  palette: boolean;
+  setPalette: (v: boolean) => void;
 };
 
 const AppCtx = createContext<Ctx | null>(null);
-const KEY = "pinpoint-app-v1";
+const KEY = "pinpoint-app-v2";
 
+/** Yesterday's progress doesn't carry over: the sample day restarts with the date. */
+function restore(): State {
+  try {
+    localStorage.removeItem("pinpoint-app-v1");
+    const saved = JSON.parse(localStorage.getItem(KEY) ?? "null");
+    if (saved?.day === D.today.iso) return { ...initial, ...saved.state };
+  } catch {}
+  return initial;
+}
+
+const VIEWS = ["today", "ask", "followups", "recordings", "settings"];
+
+/** Client only: it reads storage, the address bar and the clock as it starts. */
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<State>(initial);
-  const [loaded, setLoaded] = useState(false);
-  const [view, setView] = useState<View>("today");
+  const [state, setState] = useState<State>(restore);
+  const [view, setView] = useState<View>(() => {
+    const hash = window.location.hash.slice(1);
+    return VIEWS.includes(hash) ? (hash as View) : "today";
+  });
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [turns, setTurns] = useState<Turn[]>([]); // the Ask conversation survives switching tabs
+  const [mins, setMins] = useState(0);
+  const [arrived, setArrived] = useState(false);
+  const [person, setPerson] = useState<string | null>(null);
+  const [focus, setFocus] = useState<{ rec: string; line: number } | null>(null);
+  const [palette, setPalette] = useState(false);
 
-  // restore this viewer's progress (if storage is available)
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(KEY);
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      if (raw) setState({ ...initial, ...JSON.parse(raw) });
+      localStorage.setItem(KEY, JSON.stringify({ day: D.today.iso, state }));
     } catch {}
-    const hash = window.location.hash.slice(1) as View;
-    if (["today", "ask", "followups", "recordings", "settings"].includes(hash)) setView(hash);
-    setLoaded(true);
+  }, [state]);
+
+  // the clock: one minute per minute (add ?speed=30 to the address to rehearse faster)
+  useEffect(() => {
+    const speed = Math.max(1, Number(new URLSearchParams(window.location.search).get("speed")) || 1);
+    const t0 = Date.now();
+    const id = setInterval(() => setMins(Math.floor(((Date.now() - t0) * speed) / 60000)), 1000);
+    return () => clearInterval(id);
   }, []);
-
-  useEffect(() => {
-    if (!loaded) return;
-    try {
-      localStorage.setItem(KEY, JSON.stringify(state));
-    } catch {}
-  }, [state, loaded]);
+  const now = Math.min(23.98, NOW + mins / 60);
 
   const set = useCallback((patch: Partial<State> | ((s: State) => Partial<State>)) => {
     setState((s) => ({ ...s, ...(typeof patch === "function" ? patch(s) : patch) }));
@@ -88,7 +120,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const go = useCallback((v: View) => {
     setView(v);
-    history.replaceState(null, "", `#${v}`);
+    history.replaceState(null, "", `${window.location.pathname}${window.location.search}#${v}`);
     window.scrollTo({ top: 0 });
   }, []);
 
@@ -97,7 +129,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     (t: Omit<Toast, "id">) => {
       const id = Date.now() + Math.random();
       setToasts((list) => [...list.slice(-2), { ...t, id }]);
-      setTimeout(() => dismiss(id), 4200);
+      setTimeout(() => dismiss(id), t.action ? 9000 : t.undo ? 6000 : 4200);
     },
     [dismiss],
   );
@@ -109,9 +141,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } catch {}
   }, []);
 
+  const recordings = state.recordings;
+  const openRecording = useCallback(
+    (rec: string, at?: string) => {
+      const r = recordings.find((x) => x.id === rec);
+      if (!r) return;
+      setFocus({ rec, line: at ? r.lines.findIndex((l) => l.at === at) : -1 });
+      setPerson(null);
+      setPalette(false);
+      go("recordings");
+    },
+    [recordings, go],
+  );
+
   const value = useMemo(
-    () => ({ ...state, view, go, set, toast, toasts, dismiss, reset, turns, setTurns }),
-    [state, view, go, set, toast, toasts, dismiss, reset, turns],
+    () => ({ ...state, view, go, set, toast, toasts, dismiss, reset, turns, setTurns, now, arrived, setArrived, person, setPerson, focus, setFocus, openRecording, palette, setPalette }),
+    [state, view, go, set, toast, toasts, dismiss, reset, turns, now, arrived, person, focus, openRecording, palette],
   );
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
 }
