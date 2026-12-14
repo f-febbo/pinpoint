@@ -36,6 +36,15 @@
   --color-g-rose: #f29a9a;
   --color-g-lilac: #b9a7f5;
 
+  /* the app: near-black neutrals, so colour only shows up where it means something */
+  --color-app: #08090b;
+  --color-side: #0a0b0d;
+  --color-panel: #121316;
+  --color-raised: #1a1b1f;
+  --color-lift: #26272c;
+  --color-pop: #1e1f24;
+  --color-alert: #ff5d55;
+
   --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out-strong: cubic-bezier(0.77, 0, 0.175, 1);
 
@@ -272,11 +281,15 @@ body {
 .demo select:focus-visible,
 .app-type input:focus-visible { outline: none; }
 
-/* the app: a lighter, sleeker setting of Switzer */
-.app-type { font-weight: 400; letter-spacing: -0.003em; }
-.app-type .font-medium { font-weight: 480; }
-.app-type .font-semibold { font-weight: 560; letter-spacing: -0.012em; }
-.app-type h1, .app-type h2 { letter-spacing: -0.02em; }
+/* the app is set in Inter, at its normal weights */
+.app-type {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-sans);
+  font-weight: 400;
+  letter-spacing: -0.011em;
+}
+.app-type .font-semibold { letter-spacing: -0.016em; }
+.app-type h1, .app-type h2 { letter-spacing: -0.022em; }
 
 /* horizontal scrollers: smooth, with the bar hidden */
 .rail { scroll-behavior: smooth; scrollbar-width: none; -ms-overflow-style: none; overscroll-behavior-x: contain; }
