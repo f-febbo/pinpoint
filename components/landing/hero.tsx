@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { AsciiField } from "./ascii-field";
@@ -256,7 +257,7 @@ export function Hero() {
           <Cascade notes={smart} side="right" track={rightTrack} />
         </div>
 
-        <div className="relative mx-auto pt-32 sm:pt-36">
+        <div className="relative mx-auto pt-28 [@media(max-height:780px)]:pt-24">
           <span aria-hidden className="absolute inset-x-[-6%] bottom-[-18%] top-[28%] -z-10 rounded-full bg-bg/70 blur-2xl" />
           <h1 id="hero-title" className="display rise px-5 text-center text-[clamp(2.6rem,6.4vw,5.8rem)]">
             your day, pinpointed.
@@ -264,9 +265,20 @@ export function Hero() {
           <p className="rise mx-auto mt-5 max-w-[34rem] px-5 text-center font-pixel lg:max-w-none lg:whitespace-nowrap text-[15px] leading-relaxed text-white/85 sm:text-[17px]" style={{ animationDelay: "120ms" }}>
             A wearable pin that turns every app’s noise into what to do next.
           </p>
+          <div className="rise mt-5 flex justify-center" style={{ animationDelay: "220ms" }}>
+            <Link
+              href="/dashboard"
+              className="press group flex items-center gap-2 rounded-full bg-white py-2.5 pl-6 pr-5 text-[15px] font-semibold text-bg shadow-[inset_0_1px_0_rgba(255,255,255,0.5),0_1px_2px_rgba(0,0,0,0.3),0_8px_24px_-8px_rgba(255,255,255,0.35)] transition-colors hover:bg-white/90"
+            >
+              Open Dashboard
+              <svg viewBox="0 0 24 24" className="size-4 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:translate-x-0.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            </Link>
+          </div>
         </div>
 
-        <div className="mt-6 flex flex-col items-center gap-7 lg:mt-8 lg:gap-8">
+        <div className="mt-5 flex flex-col items-center gap-5 lg:gap-6">
           <div className="relative">
             <div ref={pin} className="size-[180px] rounded-full lg:size-[232px]" aria-hidden />
             <Converter burst={burst} />
