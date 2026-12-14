@@ -1,10 +1,10 @@
 "use client";
 
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Logo } from "@/components/landing/brands";
 import { useActions } from "./actions";
-import { NOW, span, today, type CalEvent, type Feed } from "./data";
+import { NOW, span, today, type CalEvent, type Feed, type FollowUp, type Recording } from "./data";
 import { D } from "./dates";
 import { agenda, ago, clock, dur, inbox, leaveAt, nextDay, upNext } from "./derive";
 import { PersonLink } from "./people";
@@ -513,20 +513,96 @@ function ScheduleRail({ day, setDay, onOpen }: { day: Day; setDay: (d: Day) => v
 
 const minutes = (len: string) => (/(\d+) min/.exec(len) ? Number(/(\d+) min/.exec(len)![1]) : 1);
 
-function Stat({ label, value, meta, onClick }: { label: string; value: number; meta: string; onClick?: () => void }) {
+/** One headline number, with a small picture of what's behind it. */
+function Stat({ label, value, meta, onClick, children }: { label: string; value: number; meta: string; onClick?: () => void; children?: ReactNode }) {
   return (
     <motion.button
       type="button"
       onClick={onClick}
       whileTap={{ scale: 0.97 }}
-      className="bg-panel p-4 text-left transition-colors hover:bg-[#17181c]"
+      className="group bg-[linear-gradient(180deg,#191a1e,#131417)] p-4 text-left transition-[filter] hover:brightness-125 sm:p-5"
     >
-      <span className="block text-[13px] text-white/55">{label}</span>
-      <span className="mt-2 block text-[26px] font-semibold leading-none tabular-nums tracking-[-0.03em]">
-        <Num value={value} />
+      <span className="flex items-center justify-between text-[13px] font-medium text-white/60">
+        {label}
+        <Icon.back className="size-3.5 rotate-180 text-white/0 transition-colors group-hover:text-white/50" />
       </span>
-      <span className="mt-2 block truncate text-[12px] tabular-nums text-white/40">{meta}</span>
+      <span className="mt-3 flex items-end justify-between gap-3">
+        <span className="text-[38px] font-semibold leading-[0.9] tabular-nums tracking-[-0.04em]">
+          <Num value={value} />
+        </span>
+        <span className="flex h-8 items-end" aria-hidden>
+          {children}
+        </span>
+      </span>
+      <span className="mt-3 block truncate text-[13px] tabular-nums text-white/65">{meta}</span>
     </motion.button>
+  );
+}
+
+const grow = (i: number) => ({ initial: { scaleY: 0, opacity: 0 }, animate: { scaleY: 1, opacity: 1, transition: { duration: 0.4, ease, delay: 0.25 + i * 0.04 } } });
+
+/** The day as bars: one per meeting, as tall as it is long. Done ones fade; what's on or next is blue. */
+function DayBars() {
+  const { now, clash } = useApp();
+  const list = agenda(clash);
+  const nextId = upNext(now, clash).next?.id;
+  return (
+    <span className="flex items-end gap-1">
+      {list.map((e, i) => {
+        const on = (e.start <= now && now < e.end) || e.id === nextId;
+        return (
+          <motion.span
+            key={e.id}
+            {...grow(i)}
+            style={{ originY: 1, height: Math.min(32, 8 + Math.round((e.end - e.start) * 22)) }}
+            className={`w-1.5 rounded-full transition-colors duration-500 ${e.end <= now ? "bg-white/15" : on ? "bg-blue-soft" : "bg-white/50"}`}
+          />
+        );
+      })}
+    </span>
+  );
+}
+
+/** Where each open follow-up came from, or who it's with. They pop out as you finish them. */
+function Tiles({ items, faces = false }: { items: FollowUp[]; faces?: boolean }) {
+  return (
+    <span className="flex items-center pb-0.5">
+      <AnimatePresence initial={false} mode="popLayout">
+        {items.slice(0, 4).map((f, i) => (
+          <motion.span
+            key={f.id}
+            layout
+            initial={{ opacity: 0, scale: 0.5 }}
+            animate={{ opacity: 1, scale: 1, transition: { duration: 0.3, ease } }}
+            exit={{ opacity: 0, scale: 0.5, transition: { duration: 0.2 } }}
+            style={{ zIndex: 4 - i }}
+            className={`-ml-1.5 first:ml-0 ${faces && f.person ? "rounded-full" : "rounded-[9px]"} shadow-[0_0_0_2px_#16171b]`}
+          >
+            {faces && f.person ? <Avatar name={f.person} size="size-7" /> : <SourceIcon source={f.source} size="size-7" />}
+          </motion.span>
+        ))}
+      </AnimatePresence>
+    </span>
+  );
+}
+
+/** Today's conversations as little waveforms, longer ones wider. */
+function Waves({ recs }: { recs: Recording[] }) {
+  return (
+    <span className="flex h-8 items-center gap-2">
+      {[...recs].reverse().slice(-3).map((r, g) => (
+        <span key={r.id} className="flex items-center gap-[2px]">
+          {Array.from({ length: Math.max(3, Math.min(9, Math.round(minutes(r.length) / 6))) }, (_, i) => (
+            <motion.span
+              key={i}
+              {...grow(g * 4 + i)}
+              style={{ height: 6 + Math.round(Math.abs(Math.sin((i + 1) * 1.9 + r.title.length)) * 22) }}
+              className="w-[3px] rounded-full bg-white/45"
+            />
+          ))}
+        </span>
+      ))}
+    </span>
   );
 }
 
@@ -557,10 +633,18 @@ export function TodayView() {
           value={left.length}
           meta={next ? `Next at ${clock(next.start)}, ${next.place}` : cur ? `In ${cur.title} now` : "Done for today"}
           onClick={() => seeSchedule("today")}
-        />
-        <Stat label="Waiting on You" value={owed.length} meta={dueToday ? `${dueToday} due today` : "Nothing due today"} onClick={() => go("followups")} />
-        <Stat label="Waiting on Others" value={theirs.length} meta={nextTheirs ? `Next due ${nextTheirs.due}` : "No dates set"} onClick={() => go("followups")} />
-        <Stat label="Heard Today" value={heard.length} meta={`${Math.floor(mins / 60)}h ${mins % 60}m of conversation`} onClick={() => go("recordings")} />
+        >
+          <DayBars />
+        </Stat>
+        <Stat label="Waiting on You" value={owed.length} meta={dueToday ? `${dueToday} due today` : "Nothing due today"} onClick={() => go("followups")}>
+          <Tiles items={owed} />
+        </Stat>
+        <Stat label="Waiting on Others" value={theirs.length} meta={nextTheirs ? `Next due ${nextTheirs.due}` : "No dates set"} onClick={() => go("followups")}>
+          <Tiles items={theirs} faces />
+        </Stat>
+        <Stat label="Heard Today" value={heard.length} meta={`${Math.floor(mins / 60)}h ${mins % 60}m of conversation`} onClick={() => go("recordings")}>
+          <Waves recs={heard} />
+        </Stat>
       </motion.div>
 
       <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
