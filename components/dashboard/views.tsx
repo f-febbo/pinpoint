@@ -45,7 +45,7 @@ function DuePicker({ value, onChange }: { value: Date | null; onChange: (d: Date
             animate={{ opacity: 1, scale: 1, y: 0, transition: { duration: 0.18, ease } }}
             exit={{ opacity: 0, scale: 0.95, y: -4, transition: { duration: 0.14 } }}
             style={{ transformOrigin: "top right" }}
-            className="absolute right-0 top-[calc(100%+8px)] z-20 w-[240px] rounded-[18px] border border-white/[0.12] bg-[rgba(30,34,46,0.97)] p-2 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.9)] backdrop-blur-2xl"
+            className="absolute right-0 top-[calc(100%+8px)] z-20 w-[240px] rounded-[18px] border border-white/[0.08] bg-pop p-2 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.9)]"
           >
             {quick.map(([l, d], i) => (
               <motion.button
@@ -98,9 +98,15 @@ export function Row({ f }: { f: FollowUp }) {
         role="checkbox"
         aria-checked={!!f.done}
         aria-label={f.text}
-        className={`grid size-5 shrink-0 place-items-center rounded-full border-[1.5px] transition-colors ${f.done ? "border-[#34c759] bg-[#34c759] text-bg" : "border-white/30 hover:border-white/60"}`}
+        animate={{ scale: f.done ? [1, 1.18, 1] : 1 }}
+        transition={{ duration: 0.3, ease }}
+        className={`grid size-5 shrink-0 place-items-center rounded-full border-[1.5px] transition-colors ${f.done ? "border-[#34c759] bg-[#34c759] text-black" : "border-white/30 hover:border-white/60"}`}
       >
-        {f.done && <Icon.check className="size-3" />}
+        {f.done && (
+          <svg viewBox="0 0 24 24" className="size-3" fill="none" stroke="currentColor" strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <motion.path d="M5 12.5l4.5 4.5L19 7.5" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.28, ease, delay: 0.05 }} />
+          </svg>
+        )}
       </motion.button>
       <SourceIcon source={f.source} size="size-7" />
       <span className="min-w-0 flex-1">
@@ -120,7 +126,7 @@ export function Row({ f }: { f: FollowUp }) {
           <Avatar name={f.person} size="size-6" />
         </PersonLink>
       )}
-      <span className={`shrink-0 rounded-full px-2 py-0.5 text-[12px] font-medium tabular-nums ${urgent ? "bg-blue/20 text-blue-soft" : "bg-white/[0.06] text-white/60"}`}>{f.due}</span>
+      <span className={`shrink-0 rounded-full px-2 py-0.5 text-[12px] font-medium tabular-nums ${urgent ? "bg-white/[0.1] text-white" : "bg-white/[0.05] text-white/55"}`}>{f.due}</span>
     </motion.li>
   );
 }
@@ -159,7 +165,7 @@ export function FollowUpsView() {
   return (
     <div className="max-w-[1100px] px-4 py-5 sm:px-6 lg:py-6">
       <LayoutGroup id="fu-tabs">
-        <div role="tablist" aria-label="Follow-ups" className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-[11px] border border-white/[0.07] bg-white/[0.02] p-1">
+        <div role="tablist" aria-label="Follow-ups" className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-[11px] bg-panel p-1">
           {tabs.map(([id, name]) => {
             const on = tab === id;
             return (
@@ -171,7 +177,7 @@ export function FollowUpsView() {
                 onClick={() => setTab(id)}
                 className={`relative shrink-0 rounded-[8px] px-3 py-1.5 text-[13px] font-medium transition-colors ${on ? "text-white" : "text-white/55 hover:text-white"}`}
               >
-                {on && <motion.span layoutId="fu-tab" className="absolute inset-0 rounded-[8px] bg-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]" transition={{ duration: 0.28, ease: easeInOut }} />}
+                {on && <motion.span layoutId="fu-tab" className="absolute inset-0 rounded-[8px] bg-white/[0.1]" transition={{ duration: 0.28, ease: easeInOut }} />}
                 <span className="relative">
                   {name} <span className="ml-1 tabular-nums text-white/40">{lists[id].length}</span>
                 </span>
@@ -209,7 +215,7 @@ export function FollowUpsView() {
 /* ---------- recordings ---------- */
 
 const WAVE = Array.from({ length: 64 }, (_, i) => 5 + Math.round(Math.abs(Math.sin(i * 0.55) * 18 + Math.sin(i * 1.7) * 8)));
-const tagCls = { Decision: "bg-[#b9a7f5]/20 text-[#d6ccff]", "Follow-Up": "bg-blue/20 text-blue-soft", Date: "bg-[#86d4b0]/20 text-[#b2ecd0]" };
+const tagDot = { Decision: "bg-[#b9a7f5]", "Follow-Up": "bg-blue-soft", Date: "bg-[#86d4b0]" };
 
 export function RecordingsView() {
   const { recordings, focus, setFocus, rules: on } = useApp();
@@ -282,7 +288,13 @@ export function RecordingsView() {
 
                 <div className="mt-5 flex h-10 items-center justify-between">
                   {WAVE.map((h, i) => (
-                    <span key={i} className={`w-[3px] rounded-full ${i > 22 && i < 34 ? "bg-blue-soft" : "bg-white/20"}`} style={{ height: h }} />
+                    <motion.span
+                      key={i}
+                      initial={{ scaleY: 0.15, opacity: 0 }}
+                      animate={{ scaleY: 1, opacity: 1, transition: { duration: 0.35, ease, delay: 0.1 + i * 0.006 } }}
+                      className={`w-[3px] rounded-full ${i > 22 && i < 34 ? "bg-blue-soft" : "bg-white/20"}`}
+                      style={{ height: h }}
+                    />
                   ))}
                 </div>
                 <p className="mt-2 flex items-center gap-1.5 text-[12px] text-white/45">
@@ -290,7 +302,7 @@ export function RecordingsView() {
                   {on.delete ? "Transcribed on your phone. The audio deletes itself 24 hours after recording." : "Transcribed on your phone. The audio stays there until you delete it."}
                 </p>
 
-                <div className="mt-5 rounded-[12px] border border-white/[0.06] bg-white/[0.02] p-4">
+                <div className="mt-5 rounded-[12px] bg-raised p-4">
                   <p className="text-[13px] font-semibold text-white/55">Summary</p>
                   <p className="mt-1 text-[15px] leading-relaxed">{r.summary}</p>
                 </div>
@@ -303,7 +315,7 @@ export function RecordingsView() {
                       ref={i === mark ? spot : undefined}
                       initial={{ opacity: 0, y: 4 }}
                       animate={{ opacity: 1, y: 0, transition: { delay: i * 0.03, duration: 0.22 } }}
-                      className={`-mx-2 flex gap-3 rounded-[12px] px-2 py-1.5 transition-colors duration-500 ${i === mark ? "bg-blue/[0.14] shadow-[inset_0_0_0_1px_rgba(109,151,255,0.45)]" : ""}`}
+                      className={`-mx-2 flex gap-3 rounded-[12px] px-2 py-1.5 transition-colors duration-500 ${i === mark ? "bg-blue/[0.14]" : ""}`}
                     >
                       <FaceLinks names={[l.who]} size="size-8" />
                       <div className="min-w-0 flex-1">
@@ -312,7 +324,12 @@ export function RecordingsView() {
                             {l.who.split(" ")[0]}
                           </PersonLink>
                           <span className="tabular-nums">{l.at}</span>
-                          {l.tag && <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${tagCls[l.tag]}`}>{l.tag}</span>}
+                          {l.tag && (
+                            <span className="flex items-center gap-1.5 rounded-full bg-white/[0.07] px-2 py-0.5 text-[11px] font-medium text-white/75">
+                              <span className={`size-1.5 rounded-full ${tagDot[l.tag]}`} />
+                              {l.tag}
+                            </span>
+                          )}
                         </p>
                         <p className={`mt-0.5 text-[14px] leading-relaxed ${l.tag ? "text-white" : "text-white/75"}`}>{l.text}</p>
                       </div>
@@ -353,7 +370,7 @@ export function SettingsView() {
                 return (
                   <li key={m.id}>
                     <motion.button type="button" whileTap={{ scale: 0.97 }} onClick={() => pick(m.id)} aria-pressed={sel} className="relative flex w-full items-center gap-3 rounded-[14px] px-2.5 py-2 text-left">
-                      {sel && <motion.span layoutId="model-on" className="absolute inset-0 rounded-[14px] border border-blue-soft/70 bg-blue/15" transition={{ duration: 0.35, ease: easeInOut }} />}
+                      {sel && <motion.span layoutId="model-on" className="absolute inset-0 rounded-[14px] bg-blue/[0.16]" transition={{ duration: 0.35, ease: easeInOut }} />}
                       <span className="relative">
                         {m.file ? (
                           <SourceIcon source={m.file} size="size-9" />
@@ -389,7 +406,7 @@ export function SettingsView() {
                 animate={{ opacity: 1, scale: 1, transition: { duration: 0.22, ease } }}
                 exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.16 } }}
                 style={{ transformOrigin: "30% 40%" }}
-                className="absolute inset-x-4 top-16 z-10 rounded-[22px] border border-white/[0.14] bg-[rgba(30,34,46,0.96)] p-5 shadow-[0_40px_80px_-20px_rgba(0,0,0,0.9)] backdrop-blur-2xl"
+                className="absolute inset-x-4 top-16 z-10 rounded-[22px] border border-white/[0.08] bg-pop p-5 shadow-[0_40px_80px_-20px_rgba(0,0,0,0.9)]"
                 role="dialog"
                 aria-label={`Use ${p.name}?`}
               >
@@ -418,7 +435,7 @@ export function SettingsView() {
           </AnimatePresence>
         </Panel>
 
-        <Panel title="Your Rules">
+        <Panel i={1} title="Your Rules">
           <ul className="divide-y divide-white/[0.06] px-4">
             {rules.map((r) => (
               <li key={r.id} className="flex items-center justify-between gap-4 py-3 text-[14px]">
@@ -429,7 +446,7 @@ export function SettingsView() {
           </ul>
         </Panel>
 
-        <Panel title="Connected Apps" className="md:col-span-2" aside={<span className="text-[13px] text-white/50">{Object.values(apps).filter(Boolean).length} of {integrations.length}</span>}>
+        <Panel i={2} title="Connected Apps" className="md:col-span-2" aside={<span className="text-[13px] text-white/50">{Object.values(apps).filter(Boolean).length} of {integrations.length}</span>}>
           <ul className="grid gap-x-8 px-4 pb-2 sm:grid-cols-2 lg:grid-cols-3">
             {integrations.map((b) => (
               <li key={b.file} className="flex items-center gap-3 border-b border-white/[0.06] py-3">
@@ -444,7 +461,7 @@ export function SettingsView() {
           </ul>
         </Panel>
 
-        <Panel className="flex items-center justify-between gap-4 p-4 md:col-span-2">
+        <Panel i={3} className="flex items-center justify-between gap-4 p-4 md:col-span-2">
           <div className="flex items-center gap-3">
             <SourceIcon source="pinpoint" size="size-9" />
             <div>

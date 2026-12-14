@@ -51,9 +51,9 @@ function Box() {
         animate={{ opacity: 1, scale: 1, y: 0, transition: { duration: 0.2, ease } }}
         exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.14 } }}
         style={{ transformOrigin: "50% 0%" }}
-        className="fixed left-1/2 top-[12vh] z-[61] flex max-h-[76vh] w-[640px] max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-col overflow-hidden rounded-[18px] border border-white/[0.12] bg-[#12141c] shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_40px_100px_-20px_rgba(0,0,0,0.95)]"
+        className="fixed left-1/2 top-[12vh] z-[61] flex max-h-[76vh] w-[640px] max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-col overflow-hidden rounded-[18px] border border-white/[0.08] bg-pop shadow-[0_40px_100px_-20px_rgba(0,0,0,0.95)]"
       >
-        <form onSubmit={onSubmit} className="flex items-center gap-3 border-b border-white/[0.07] px-4">
+        <form onSubmit={onSubmit} className="flex items-center gap-3 border-b border-white/[0.06] px-4">
           <Icon.search className="size-4 shrink-0 text-white/50" />
           <label htmlFor="palette-input" className="sr-only">
             Ask Pinpoint
@@ -97,7 +97,7 @@ function Box() {
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-3 border-t border-white/[0.07] px-4 py-2.5 text-[12px] text-white/40">
+        <div className="flex items-center justify-between gap-3 border-t border-white/[0.06] px-4 py-2.5 text-[12px] text-white/40">
           <span className="flex items-center gap-3">
             <span>
               <kbd className="rounded-[5px] border border-white/10 px-1.5 font-sans">Esc</kbd> to close

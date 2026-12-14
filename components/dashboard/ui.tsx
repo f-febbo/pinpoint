@@ -1,7 +1,7 @@
 "use client";
 
-import { motion } from "motion/react";
-import { useEffect, useRef, type ReactNode } from "react";
+import { animate, motion, useReducedMotion } from "motion/react";
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { Logo } from "@/components/landing/brands";
 import { Mark } from "@/components/landing/mark";
 import { avatars, people, type Source } from "./data";
@@ -11,13 +11,13 @@ export const ease = [0.23, 1, 0.32, 1] as const;
 export const easeInOut = [0.77, 0, 0.175, 1] as const;
 
 const tile =
-  "grid shrink-0 place-items-center rounded-[9px] bg-[linear-gradient(180deg,#2a2f3d,#1a1d27)] shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_0_0_1px_rgba(255,255,255,0.08)]";
+  "grid shrink-0 place-items-center rounded-[9px] bg-[linear-gradient(180deg,#2b2c31,#1c1d21)] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]";
 
 /** The app a thing came from, as a dark iOS-style tile with the real logo. */
 export function SourceIcon({ source, size = "size-8" }: { source: Source; size?: string }) {
   if (source === "pinpoint")
     return (
-      <span className={`grid ${size} shrink-0 place-items-center rounded-[9px] bg-bg shadow-[0_0_0_1px_rgba(255,255,255,0.14)]`}>
+      <span className={`grid ${size} shrink-0 place-items-center rounded-[9px] bg-black shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)]`}>
         <Mark className="size-[55%] text-white" />
       </span>
     );
@@ -67,19 +67,43 @@ export function Faces({ names, size }: { names: string[]; size?: string }) {
   );
 }
 
-export function Panel({ children, className = "", title, aside }: { children: ReactNode; className?: string; title?: ReactNode; aside?: ReactNode }) {
+/** A number that counts to its value, on arrival and whenever it changes. */
+export function Num({ value }: { value: number }) {
+  const el = useRef<HTMLSpanElement>(null);
+  const from = useRef(0);
+  const still = useReducedMotion();
+  useLayoutEffect(() => {
+    const node = el.current;
+    if (!node) return;
+    const start = from.current;
+    from.current = value;
+    if (still || start === value) {
+      node.textContent = String(value);
+      return;
+    }
+    node.textContent = String(start);
+    const run = animate(start, value, { duration: 0.7, ease, onUpdate: (v) => (node.textContent = String(Math.round(v))) });
+    return () => run.stop();
+  }, [value, still]);
+  return <span ref={el} aria-label={String(value)} />;
+}
+
+/** A surface. Give it an order (`i`) and it rises in after the ones before it. */
+export function Panel({ children, className = "", title, aside, i = 0 }: { children: ReactNode; className?: string; title?: ReactNode; aside?: ReactNode; i?: number }) {
   return (
-    <section
-      className={`rounded-[16px] border border-white/[0.07] bg-[#101219] shadow-[inset_0_1px_0_rgba(255,255,255,0.03),0_1px_2px_rgba(0,0,0,0.3),0_20px_40px_-24px_rgba(0,0,0,0.7)] ${className}`}
+    <motion.section
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0, transition: { duration: 0.4, ease, delay: i * 0.05 } }}
+      className={`rounded-[16px] border border-white/[0.06] bg-panel ${className}`}
     >
       {title && (
-        <header className="flex h-12 items-center justify-between gap-3 border-b border-white/[0.06] px-4">
-          <h2 className="text-[14px] font-semibold">{title}</h2>
+        <header className="flex min-h-11 items-center justify-between gap-3 px-4 pt-1">
+          <h2 className="text-[13px] font-medium text-white/55">{title}</h2>
           {aside}
         </header>
       )}
       {children}
-    </section>
+    </motion.section>
   );
 }
 
@@ -110,7 +134,7 @@ export function Sheet({ label, head, onClose, children }: { label: string; head?
         role="dialog"
         aria-modal="true"
         aria-label={label}
-        className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[420px] flex-col overflow-y-auto border-l border-white/[0.1] bg-[#10131b] p-6 shadow-[0_0_80px_rgba(0,0,0,0.6)]"
+        className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[420px] flex-col overflow-y-auto border-l border-white/[0.06] bg-panel p-6 shadow-[0_0_80px_rgba(0,0,0,0.6)]"
         initial={{ x: 40, opacity: 0 }}
         animate={{ x: 0, opacity: 1, transition: { duration: 0.28, ease } }}
         exit={{ x: 30, opacity: 0, transition: { duration: 0.2 } }}
@@ -143,10 +167,10 @@ export function Button({
   disabled?: boolean;
 }) {
   const k = {
-    primary: "bg-white text-bg hover:bg-white/90",
+    primary: "bg-blue text-white hover:bg-[#4a7fff]",
     blue: "bg-blue text-white hover:bg-[#4a7fff]",
     ghost: "bg-white/[0.08] text-white hover:bg-white/[0.14]",
-    danger: "bg-[#ff6f7d]/15 text-[#ffb0b8] hover:bg-[#ff6f7d]/25",
+    danger: "bg-alert/15 text-alert hover:bg-alert/25",
   }[kind];
   return (
     <motion.button

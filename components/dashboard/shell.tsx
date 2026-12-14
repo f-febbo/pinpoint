@@ -107,7 +107,7 @@ function PinCard() {
   const on = listening && !quiet;
 
   return (
-    <div className="rounded-[12px] border border-white/[0.07] bg-white/[0.025] p-3">
+    <div className="rounded-[12px] bg-white/[0.04] p-3">
       <div className="flex items-center justify-between">
         <span className="flex items-center gap-2 text-[13px] font-medium">
           <span className="relative grid size-2 place-items-center">
@@ -132,7 +132,7 @@ function PinCard() {
           disabled={!on || rec.phase === "transcribing"}
           onClick={() => (recording ? stop() : start())}
           className={`flex flex-1 items-center justify-center gap-2 rounded-full py-1.5 text-[13px] font-semibold tabular-nums transition-colors disabled:opacity-40 ${
-            recording ? "bg-[#ff6f7d] text-white" : "bg-white text-bg hover:bg-white/90"
+            recording ? "bg-alert text-white" : "bg-white text-black hover:bg-white/90"
           }`}
         >
           {recording ? (
@@ -165,7 +165,7 @@ function PinCard() {
         {recording && (
           <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 24 }} exit={{ opacity: 0, height: 0 }} className="mt-3 flex items-center justify-between overflow-hidden" aria-hidden>
             {bars.map((v, i) => (
-              <span key={i} className="w-[3px] rounded-full bg-[#ff8a95] transition-[height] duration-100" style={{ height: 3 + Math.round(v * 21) }} />
+              <span key={i} className="w-[3px] rounded-full bg-alert/80 transition-[height] duration-100" style={{ height: 3 + Math.round(v * 21) }} />
             ))}
           </motion.div>
         )}
@@ -190,10 +190,10 @@ function Toasts() {
             <motion.div
               key={t.id}
               layout
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1, transition: { duration: 0.28, ease } }}
+              initial={{ opacity: 0, y: 14, scale: 0.95 }}
+              animate={{ opacity: 1, y: 0, scale: 1, transition: { duration: 0.32, ease } }}
               exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.18 } }}
-              className="pointer-events-auto flex w-full items-center gap-3 rounded-[20px] border border-white/[0.14] bg-[rgba(30,34,46,0.92)] p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_24px_60px_-12px_rgba(0,0,0,0.85)] backdrop-blur-2xl"
+              className="pointer-events-auto flex w-full items-center gap-3 rounded-[18px] border border-white/[0.08] bg-pop p-3.5 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.85)]"
             >
               <button type="button" onClick={() => dismiss(t.id)} aria-label={`Dismiss: ${t.title}`} className="flex min-w-0 flex-1 items-start gap-3 text-left">
                 <SourceIcon source={t.icon ?? "pinpoint"} size="size-9" />
@@ -229,7 +229,7 @@ const titles: Record<View, string> = { today: "Today", ask: "Ask Pinpoint", foll
 function TopBar() {
   const { view, now, setPalette } = useApp();
   return (
-    <header className="sticky top-0 z-30 hidden h-14 items-center justify-between gap-4 border-b border-white/[0.07] bg-bg/80 px-6 backdrop-blur-xl lg:flex">
+    <header className="sticky top-0 z-30 hidden h-14 items-center justify-between gap-4 border-b border-white/[0.05] bg-app/80 px-6 backdrop-blur-xl lg:flex">
       <h1 className="flex items-baseline gap-3 text-[15px] font-semibold">
         {titles[view]}
         {view === "today" && (
@@ -243,7 +243,7 @@ function TopBar() {
           type="button"
           whileTap={{ scale: 0.97 }}
           onClick={() => setPalette(true)}
-          className="flex w-[280px] items-center gap-2.5 rounded-[10px] border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-[13px] text-white/45 transition-colors hover:border-white/15 hover:text-white/70"
+          className="flex w-[280px] items-center gap-2.5 rounded-[10px] bg-white/[0.05] px-3 py-1.5 text-[13px] text-white/45 transition-colors hover:bg-white/[0.08] hover:text-white/70"
         >
           <Icon.search className="size-3.5" />
           Ask anything
@@ -296,13 +296,13 @@ export function Shell({ children }: { children: ReactNode }) {
   useShortcut();
   const on = listening && !quietFor(now, rules);
   return (
-    <div className="app-type min-h-svh bg-bg text-white">
+    <div className="app-type min-h-svh bg-app text-white">
       <Toasts />
       <People />
       <Palette />
 
       {/* sidebar (desktop) */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[240px] flex-col border-r border-white/[0.07] bg-[#07090f] p-3 lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[240px] flex-col border-r border-white/[0.05] bg-side p-3 lg:flex">
         <Link href="/" className="flex h-10 items-center gap-2 px-2 text-[1.1rem]" aria-label="pinpoint home">
           <LiveMark />
           <Wordmark />
@@ -323,7 +323,7 @@ export function Shell({ children }: { children: ReactNode }) {
                   {on && (
                     <motion.span
                       layoutId="side-on"
-                      className="absolute inset-0 rounded-[9px] bg-white/[0.07] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
+                      className="absolute inset-0 rounded-[9px] bg-white/[0.07]"
                       transition={{ duration: 0.3, ease: [0.77, 0, 0.175, 1] }}
                     />
                   )}
@@ -348,7 +348,7 @@ export function Shell({ children }: { children: ReactNode }) {
       </aside>
 
       {/* top bar (phones) */}
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-white/[0.07] bg-bg/85 px-4 backdrop-blur-xl lg:hidden">
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-white/[0.05] bg-app/85 px-4 backdrop-blur-xl lg:hidden">
         <span className="flex items-center gap-2.5 text-[15px] font-semibold">
           <Link href="/" aria-label="pinpoint home">
             <LiveMark />
@@ -373,8 +373,8 @@ export function Shell({ children }: { children: ReactNode }) {
         <AnimatePresence mode="wait">
           <motion.div
             key={view}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0, transition: { duration: 0.22, ease } }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1, transition: { duration: 0.2 } }}
             exit={{ opacity: 0, transition: { duration: 0.1 } }}
           >
             {children}
@@ -386,7 +386,7 @@ export function Shell({ children }: { children: ReactNode }) {
       </main>
 
       {/* tab bar (phones) */}
-      <nav aria-label="App" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-white/[0.08] bg-[#07090f]/95 px-1 pb-[max(env(safe-area-inset-bottom),8px)] pt-2 backdrop-blur-xl lg:hidden">
+      <nav aria-label="App" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-white/[0.06] bg-side/95 px-1 pb-[max(env(safe-area-inset-bottom),8px)] pt-2 backdrop-blur-xl lg:hidden">
         {nav.map((n) => {
           const I = Icon[n.icon];
           const on = view === n.id;

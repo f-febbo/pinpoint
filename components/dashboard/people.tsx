@@ -60,7 +60,7 @@ function PersonSheet({ name }: { name: string }) {
     .slice(0, 3);
   const sent = feed.filter((f) => f.raw.from === name || f.raw.subject === name);
 
-  const row = "flex w-full items-center gap-3 rounded-[12px] border border-white/[0.07] bg-white/[0.03] p-3 text-left transition-colors hover:border-white/15";
+  const row = "flex w-full items-center gap-3 rounded-[12px] bg-raised p-3 text-left transition-colors hover:bg-lift";
   return (
     <Sheet label={name} onClose={close}>
       <div className="mt-6 flex items-center gap-4">
@@ -121,7 +121,7 @@ function PersonSheet({ name }: { name: string }) {
       {owed.length > 0 && (
         <Block title={`Waiting on ${first}`}>
           {owed.map((f) => (
-            <li key={f.id} className={row.replace("hover:border-white/15", "")}>
+            <li key={f.id} className={row.replace("hover:bg-lift", "")}>
               <SourceIcon source={f.source} size="size-8" />
               <span className="min-w-0 flex-1 leading-tight">
                 <span className="block truncate text-[14px] font-semibold">{f.text}</span>
@@ -154,7 +154,7 @@ function PersonSheet({ name }: { name: string }) {
       {sent.length > 0 && (
         <Block title="From Your Apps">
           {sent.map((f) => (
-            <li key={f.id} className={row.replace("hover:border-white/15", "").replace("items-center", "items-start")}>
+            <li key={f.id} className={row.replace("hover:bg-lift", "").replace("items-center", "items-start")}>
               <SourceIcon source={f.raw.icon} size="size-8" />
               <span className="min-w-0 flex-1 text-[13px] leading-snug text-white/60">
                 <span className="block font-semibold text-white/85">{f.raw.subject && f.raw.subject !== name ? f.raw.subject : f.raw.from}</span>

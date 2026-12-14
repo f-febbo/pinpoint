@@ -1,5 +1,6 @@
 "use client";
 
+import { MotionConfig } from "motion/react";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useActions } from "./actions";
 import { AskRuntime, AskView } from "./ask";
@@ -79,15 +80,17 @@ const never = () => () => {};
 export function PinpointApp() {
   // the app reads today's date, the clock and saved progress, so it renders in the browser only
   const here = useSyncExternalStore(never, () => true, () => false);
-  if (!here) return <div className="min-h-svh bg-bg" />;
+  if (!here) return <div className="min-h-svh bg-app" />;
   return (
-    <AppProvider>
-      <ModelBoot />
-      <AskRuntime />
-      <Moments />
-      <Shell>
-        <Current />
-      </Shell>
-    </AppProvider>
+    <MotionConfig reducedMotion="user">
+      <AppProvider>
+        <ModelBoot />
+        <AskRuntime />
+        <Moments />
+        <Shell>
+          <Current />
+        </Shell>
+      </AppProvider>
+    </MotionConfig>
   );
 }

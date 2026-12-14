@@ -69,14 +69,14 @@ export function ModelChip() {
   const chosen = models.find((x) => x.id === model);
   if (chosen?.file)
     return (
-      <motion.button type="button" whileTap={{ scale: 0.97 }} onClick={() => go("settings")} className="flex items-center gap-2 rounded-full border border-white/[0.1] bg-white/[0.04] py-1 pl-1 pr-3 text-[12px] font-medium text-white/80 hover:bg-white/[0.08]">
+      <motion.button type="button" whileTap={{ scale: 0.97 }} onClick={() => go("settings")} className="flex items-center gap-2 rounded-full bg-white/[0.06] py-1 pl-1 pr-3 text-[12px] font-medium text-white/80 hover:bg-white/[0.08]">
         <SourceIcon source={chosen.file} size="size-5" />
         Using {chosen.name}
       </motion.button>
     );
   if (m.kind === "ready")
     return (
-      <span className="flex items-center gap-2 rounded-full border border-[#34c759]/25 bg-[#34c759]/[0.08] px-2.5 py-1 text-[12px] font-medium text-[#8ee6a8]">
+      <span className="flex items-center gap-2 rounded-full bg-white/[0.06] px-2.5 py-1 text-[12px] font-medium text-white/75">
         <span className="relative grid size-2 place-items-center">
           <span className="pulse-ring absolute size-2 rounded-full bg-[#34c759]" />
           <span className="size-2 rounded-full bg-[#34c759]" />
@@ -108,7 +108,7 @@ function Skeleton() {
   return (
     <div aria-busy="true" className="grid gap-2 sm:grid-cols-2">
       {[0.72, 0.55, 0.64, 0.8].map((w, i) => (
-        <div key={i} className="rounded-[12px] border border-white/[0.06] bg-white/[0.02] p-4">
+        <div key={i} className="rounded-[12px] bg-panel p-4">
           <div className="skeleton h-3.5 rounded-full" style={{ width: `${w * 100}%`, animationDelay: `${i * 0.12}s` }} />
           <div className="skeleton mt-2.5 h-3.5 rounded-full" style={{ width: `${w * 55}%`, animationDelay: `${i * 0.12 + 0.06}s` }} />
         </div>
@@ -128,7 +128,7 @@ export function useOffered() {
 /** A source you can follow back to where Pinpoint got it. */
 function SourceChip({ s, i }: { s: AnswerSource; i: number }) {
   const { openRecording, go, setPalette } = useApp();
-  const cls = "flex items-center gap-2 rounded-full border border-white/[0.1] bg-white/[0.04] py-1.5 pl-1.5 pr-3.5 text-[13px]";
+  const cls = "flex items-center gap-2 rounded-full bg-white/[0.06] py-1.5 pl-1.5 pr-3.5 text-[13px]";
   const inner = (
     <>
       <SourceIcon source={s.icon} size="size-6" />
@@ -147,7 +147,7 @@ function SourceChip({ s, i }: { s: AnswerSource; i: number }) {
             if (s.rec) openRecording(s.rec[0], s.rec[1]);
             else go(s.view!);
           }}
-          className={`${cls} transition-colors hover:border-white/25 hover:bg-white/[0.08]`}
+          className={`${cls} transition-colors hover:bg-white/[0.11]`}
         >
           {inner}
           <Icon.back className="-mr-1 size-3.5 rotate-180 text-white/45" />
@@ -288,7 +288,7 @@ export function AskView() {
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0, transition: { delay: i * 0.03, duration: 0.25, ease } }}
                   whileTap={{ scale: 0.97 }}
-                  className="rounded-[12px] border border-white/[0.07] bg-[#101219] p-4 text-left text-[14px] transition-colors hover:border-white/20 hover:bg-white/[0.06]"
+                  className="rounded-[12px] bg-panel p-4 text-left text-[14px] transition-colors hover:bg-raised"
                 >
                   {s}
                 </motion.button>
@@ -303,7 +303,7 @@ export function AskView() {
       </div>
 
       <form onSubmit={onSubmit} className="sticky bottom-24 z-10 pb-2 lg:bottom-6">
-        <div className="flex items-center gap-3 rounded-[16px] border border-white/[0.1] bg-[#101219]/95 p-2 pl-4 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)] backdrop-blur-xl focus-within:border-blue-soft/70">
+        <div className="flex items-center gap-3 rounded-[16px] border border-white/[0.08] bg-raised p-2 pl-4 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)] focus-within:border-white/25">
           <Icon.search className="size-4 shrink-0 text-white/50" />
           <label htmlFor="ask-input" className="sr-only">
             Ask Pinpoint
