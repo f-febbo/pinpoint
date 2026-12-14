@@ -1,10 +1,11 @@
 "use client";
 
 import { motion } from "motion/react";
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Logo } from "@/components/landing/brands";
 import { Mark } from "@/components/landing/mark";
 import { avatars, people, type Source } from "./data";
+import { D } from "./dates";
 
 export const ease = [0.23, 1, 0.32, 1] as const;
 export const easeInOut = [0.77, 0, 0.175, 1] as const;
@@ -27,7 +28,7 @@ export function SourceIcon({ source, size = "size-8" }: { source: Source; size?:
           <rect x="3" y="3.5" width="18" height="17.5" rx="3.5" fill="#fff" />
           <path d="M3 7a3.5 3.5 0 013.5-3.5h11A3.5 3.5 0 0121 7v1.5H3z" fill="#ff3b30" />
           <text x="12" y="18.2" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#1c1c1e" fontFamily="var(--font-sans)">
-            16
+            {D.today.num}
           </text>
         </svg>
       </span>
@@ -79,6 +80,50 @@ export function Panel({ children, className = "", title, aside }: { children: Re
       )}
       {children}
     </section>
+  );
+}
+
+/** A panel that slides in from the right. Escape closes it, and focus goes back where it was. */
+export function Sheet({ label, head, onClose, children }: { label: string; head?: ReactNode; onClose: () => void; children: ReactNode }) {
+  const box = useRef<HTMLElement>(null);
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  }, [onClose]);
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null;
+    box.current?.querySelector<HTMLElement>("[data-close]")?.focus();
+    const k = (ev: KeyboardEvent) => {
+      if (ev.key === "Escape") close.current();
+    };
+    window.addEventListener("keydown", k);
+    return () => {
+      window.removeEventListener("keydown", k);
+      before?.focus?.();
+    };
+  }, []);
+  return (
+    <>
+      <motion.div className="fixed inset-0 z-40 bg-black/50 backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.16 } }} onClick={onClose} />
+      <motion.aside
+        ref={box}
+        role="dialog"
+        aria-modal="true"
+        aria-label={label}
+        className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[420px] flex-col overflow-y-auto border-l border-white/[0.1] bg-[#10131b] p-6 shadow-[0_0_80px_rgba(0,0,0,0.6)]"
+        initial={{ x: 40, opacity: 0 }}
+        animate={{ x: 0, opacity: 1, transition: { duration: 0.28, ease } }}
+        exit={{ x: 30, opacity: 0, transition: { duration: 0.2 } }}
+      >
+        <div className="flex items-center justify-between gap-3">
+          <span className="flex min-w-0 items-center gap-2 text-[13px] text-white/60">{head}</span>
+          <button type="button" data-close onClick={onClose} className="grid size-9 shrink-0 place-items-center rounded-full bg-white/[0.07] hover:bg-white/[0.14]" aria-label="Close">
+            <Icon.close />
+          </button>
+        </div>
+        {children}
+      </motion.aside>
+    </>
   );
 }
 
@@ -218,6 +263,12 @@ export const Icon = {
   back: ({ className = "size-4" }: IP) => (
     <svg viewBox="0 0 24 24" className={className} aria-hidden {...st} strokeWidth={2}>
       <path d="M14.5 6l-6 6 6 6" />
+    </svg>
+  ),
+  pause: ({ className = "size-3.5" }: IP) => (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden fill="currentColor">
+      <rect x="6" y="5" width="4.2" height="14" rx="1.4" />
+      <rect x="13.8" y="5" width="4.2" height="14" rx="1.4" />
     </svg>
   ),
   chevron: ({ className = "size-4" }: IP) => (
